@@ -6,7 +6,7 @@ mode = "on"                 # on | capture-only | off
 contribute = false          # 自动向 upstream 提 PR（默认关闭）
 upstream = "lupguo/AI314"
 src = "~/.ai314-src"        # AI314 源码仓库本地 clone
-distill_min = 15            # 未处理反面信号达到该数即提炼
+distill_min = 10            # 未处理反面信号达到该数即提炼
 contrib_min = 3             # 某归属待回流条目达到该数即回流
 
 [agent]                     # 无头 Agent；distill / contribute 继承

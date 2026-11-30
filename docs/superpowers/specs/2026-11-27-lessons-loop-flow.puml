@@ -8,7 +8,7 @@ start
 :一轮结束，触发 Stop hook\n（Claude Code 与 Antigravity 都是）;
 
 |① 捕获 capture（纯脚本，0 token）|
-if (AI314_HEADLESS=1？\n或 AI314_LESSONS=off？\n或 .ai314/disabled？\n或非 git 仓库？) then (是)
+if (AI314_HEADLESS=1？\n或 AI314_LESSONS=off？\n或 .ai314/disabled？\n或 cwd 为 $HOME 及其上级？) then (是)
   :立即退出;
   stop
 endif
@@ -19,7 +19,7 @@ endif
 if (AI314_LESSONS=capture-only？) then (是)
   stop
 endif
-if (非 ok 信号 ≥15，\n或最早一条 ≥7 天且总数 ≥3？\n且未持锁、不在退避期) then (否)
+if (非 ok 信号 ≥10，\n或最早一条 ≥7 天且总数 ≥3？\n且未持锁、不在退避期) then (否)
   stop
 endif
 

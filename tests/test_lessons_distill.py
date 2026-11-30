@@ -87,8 +87,8 @@ class DistillTest(unittest.TestCase):
         cfg = config.load({"AI314_HOME": str(self.home)})
         now = 1_800_000_000
         fresh = {"ts": "2027-01-15T08:00:00"}
-        self.assertFalse(distill.should_run([dict(sig(), **fresh)] * 14 + [dict(sig("ok"), **fresh)] * 9, cfg, now))
-        self.assertTrue(distill.should_run([dict(sig(), **fresh)] * 15, cfg, now))
+        self.assertFalse(distill.should_run([dict(sig(), **fresh)] * 9 + [dict(sig("ok"), **fresh)] * 9, cfg, now))
+        self.assertTrue(distill.should_run([dict(sig(), **fresh)] * 10, cfg, now))
         old = {"ts": "2026-12-01T00:00:00"}
         self.assertTrue(distill.should_run([dict(sig(), **old)] * 3, cfg, now))
         self.assertFalse(distill.should_run([dict(sig(), **old)] * 2, cfg, now))

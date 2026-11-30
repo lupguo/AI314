@@ -86,7 +86,7 @@ ai314-lessons doctor                                    # 真实预检网络 + �
 - 安装说明改为 `git init` + `fetch` + `checkout dist`，这样目录里已有配置时也能完成安装。原来的 `git clone` 写法要求目录为空。（我的决定）
 - 本地开发安装时 `~/.ai314` 不是 git 仓库，auto-update 会直接退出；配置和数据照常可用。
 
-项目根 = `git rev-parse --show-toplevel`（cwd 取自 payload：Claude 的 `cwd`、Antigravity 的 `workspacePaths[0]`）；非 git 仓库直接跳过。
+项目根 = `git rev-parse --show-toplevel`（cwd 取自 payload：Claude 的 `cwd`、Antigravity 的 `workspacePaths[0]`）。cwd 不在 git 仓库内时（如 agy 工作区开在仓库上一级）：其下恰有一个 git 子仓库则取该子仓库，否则取 cwd 自身；`$HOME` 及其上级目录直接跳过。
 
 ### 4.2 ① 捕获（`Stop` hook，0 token）
 
@@ -110,7 +110,7 @@ ai314-lessons doctor                                    # 真实预检网络 + �
 
 ### 4.3 ② 提炼（项目内，无头 Agent CLI）
 
-**触发**（capture 结束时检查）：inbox 非 ok 信号 ≥15 条，或最早一条 ≥7 天且总数 ≥3；且未持锁、不在退避期。满足则后台拉起 `distill`。
+**触发**（capture 结束时检查）：inbox 非 ok 信号 ≥10 条，或最早一条 ≥7 天且总数 ≥3；且未持锁、不在退避期。满足则后台拉起 `distill`。
 
 **调用方式**：模型**不使用任何工具**，脚本把输入拼成 prompt 走 stdin，要求输出严格 JSON（`--output-format json`），由脚本确定性地合并写文件。输入只有：
 - inbox 新条目；
@@ -176,7 +176,7 @@ mode = "on"                    # on | capture-only | off
 contribute = false             # 自动提 PR，默认关闭
 upstream = "lupguo/AI314"
 src = "~/.ai314-src"
-distill_min = 15
+distill_min = 10
 contrib_min = 3
 
 [agent]                        # 默认 Agent，distill 和 contribute 都继承这一节

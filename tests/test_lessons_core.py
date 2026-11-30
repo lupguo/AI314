@@ -158,11 +158,15 @@ class CaptureTest(unittest.TestCase):
         self.capture()
         self.assertEqual(len(inbox.Project(self.proj.resolve()).items()), 5)
 
-    def test_capture_skips_non_git(self):
+    def test_capture_non_git_uses_cwd(self):
         d = Path(tempfile.mkdtemp())
         self.assertEqual(self.capture(cwd=d), 0)
-        self.assertFalse((d / ".ai314").exists())
+        self.assertEqual(len(inbox.Project(d).items()), 5)
         shutil.rmtree(d)
+
+    def test_capture_skips_home(self):
+        self.assertEqual(self.capture(cwd=self.home), 0)
+        self.assertFalse((self.home / ".ai314").exists())
 
     def test_missing_transcript(self):
         self.tr.unlink()

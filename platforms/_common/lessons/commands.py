@@ -10,9 +10,9 @@ DOCTOR_PROMPT = 'Reply with exactly this JSON and nothing else: {"ok":1}'
 
 
 def _distill(project: str, env) -> int:
-    root = paths.project_root(project)
+    root = paths.project_root(project, env)
     if root is None:
-        print(f"not a git project: {project}")
+        print(f"not a project dir: {project}")
         return 1
     proj = inbox.Project(root)
     with proj.lock() as got:

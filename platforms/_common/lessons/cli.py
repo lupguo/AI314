@@ -67,7 +67,7 @@ def capture(platform: str, raw: str, env, foreground: bool = False) -> int:
     hi = hookio.parse(platform, raw)
     if cfg.lessons["mode"] == "off" or hi is None:
         return 0
-    root = paths.project_root(hi.cwd)
+    root = paths.project_root(hi.cwd, env)
     if root is None:
         return 0
     proj = inbox.Project(root)
@@ -103,7 +103,7 @@ def status(env, cwd: str) -> int:
     except runner.RunError:
         print(f"runner: not found ({agent.get('runner')})")
     print(f"proxy: https={_mask(cfg.network['https_proxy'])} http={_mask(cfg.network['http_proxy'])}")
-    root = paths.project_root(cwd)
+    root = paths.project_root(cwd, env)
     if root:
         print(f"project: {root} ({paths.project_id(root)})  inbox: {len(inbox.Project(root).items())}")
     print(f"backoff: {json.dumps(backoff.snapshot(env), ensure_ascii=False)}")

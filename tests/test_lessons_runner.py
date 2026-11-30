@@ -32,7 +32,7 @@ class ConfigTest(unittest.TestCase):
         self.assertIs(c.lessons["contribute"], False)
         self.assertEqual(c.lessons["upstream"], "lupguo/AI314")
         self.assertEqual(c.lessons["src"], str(self.home / ".ai314-src"))
-        self.assertEqual((c.lessons["distill_min"], c.lessons["contrib_min"]), (15, 3))
+        self.assertEqual((c.lessons["distill_min"], c.lessons["contrib_min"]), (10, 3))
         self.assertEqual(c.agent_for("distill")["runner"], "auto")
         self.assertEqual(c.agent_for("distill")["timeout"], 300)
         self.assertEqual(c.agent_for("contribute")["timeout"], 900)
