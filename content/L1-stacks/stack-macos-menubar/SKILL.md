@@ -35,6 +35,7 @@ Sources/
 - **HTML 原型预演门禁**：涉及界面布局调整前，必须先基于本目录下的 `preview_template.html` 在 `docs/_drafts/` 生成支持 `320px / 380px / 420px` 宽度切换的交互草稿供用户确认。
 - **权限引导优雅降级**：涉及辅助功能（Accessibility）、屏幕录制或自动化权限时，必须提供实时权限状态检测与一键跳转 `System Settings` 按钮，严禁无提示静默失败。
 - **主线程零阻塞**：任何子进程调用（`Process`）、网络请求或文件 I/O 必须在后台 `Task` 执行，严禁阻塞 `@MainActor` 导致菜单栏图标点击卡顿。
+- **打包脚本**：必须从 Xcode 的 version.plist 和 platform version.plist 中读取 DTXcodeBuild 和 DTPlatformBuild，禁止硬编码。
 
 ## 4. 交付自检命令（完结门禁）
 
