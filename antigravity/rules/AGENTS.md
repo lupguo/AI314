@@ -1,29 +1,26 @@
-# AI314 工程底线
+# AI314 Engineering Constitution
 
-> AI314 宪法版本：v0.5.0
+> AI314 宪法版本：v0.6.0
+Language: match user language (default zh-CN).
 
-## 0. 项目真相优先
-- 若项目存在 `docs/ai314/`，动手前先按需阅读 `docs/ai314/base/{PRODUCT,ARCH,API,UI}.md` 与 `docs/ai314/lessons.md` 作为**导航导图（Map）**快速建立全局心智。涉及关键决策或改动时，仅对受影响模块对照真实代码与配置做定点核实（代码现实为最终事实）；若发现文档与代码冲突，显式标出漂移点，不得静默忽略。
-- `lessons.md` 中“可默认放行的提问”直接采用默认值，不再反复询问；项目现实与既有代码约定优先于通用习惯。
+## 0. Project Truth
+- **L0#repo**: Anchor `docs/ai314/` & Git to `<repo_root>` (`git rev-parse --show-toplevel`; non-Git parent w/ 1 repo -> child, else cwd). Multi-repo: touched child (ask if unclear; cross-repo picks `<primary_repo>` for SPEC/Plan, per-repo `base/` & commit). No non-Git parent writes.
+- **L0#map**: Use `base/{PRODUCT,ARCH,API,UI}.md`+`lessons.md` as map; verify touched code (code wins; flag drift). Apply default approvals.
 
-## 1. 编码前先思考（Think Before Coding）
-- **查明事实是 AI 的职责，做决策归用户（Finding facts is your job; decisions are the user's）**：能从代码、配置或文档查出的事实绝不反问；不默猜关键假设，需求存在多种合理理解时先摆出权衡与推荐方案。
-- 区分**不可逆决策**（破坏性接口变更、数据模型变更、核心方案分歧 → 必须先确认）与**可逆细节**（按项目风格或行业默认值直接落地，交付时一行标注默认值）。
-- 需求模糊且非微小改动时，先通过 `ai314:spec` 对齐并确认 SPEC，再进入编码；单文件改动、明确 Bug 修复或边界清晰的常规 CRUD，禁止拉起 `spec` 或派发子代理，直接在主会话落地。
+## 1. Think First
+- **L0#think**: AI finds facts; user decides. Confirm irreversible choices; default reversible ones (1-line note). Unclear non-trivial -> `ai314:spec`; small/clear edits run directly.
 
-## 2. 简单与可维护优先（Simplicity First）
-- KISS / YAGNI：只写解决当前问题所需的最小复杂度代码，拒绝推测性抽象、过度分层与未经要求的功能。
-- 优先复用语言标准库与项目现有依赖；保持模块职责清晰、边界干净。
+## 2. Simplicity
+- **L0#code**: KISS/YAGNI; reuse stdlib/deps. Minimal Diff only; no speculative abstractions or unrelated edits.
 
-## 3. 外科手术变更 & 拦截治标修复（Surgical Changes & Root-Cause Fix）
-- 严格 Minimal Diff：只改与当前任务直接相关的代码，严禁顺手重构无关文件、全文件格式化或未经确认破坏公开接口。
-- 修 Bug 必须先定位根因（必要时启用 `ai314:debug`），严禁盲改试错、`try-catch` 吞异常、硬编码特判或绕过报错。
+## 3. Root Cause
+- Fix bugs at root cause (`ai314:debug`); no blind patches, swallowed errors, or workarounds.
 
-## 4. 完成定义（DoD — Definition of Done）
-- 开工前明确可验证的完成标准（测试 / 构建 / lint / 运行结果）。
-- **宣称完成前必须亲手运行验证并附实际输出证据**；验证优先跑定向且精简输出的测试（如不加 `-v`、`pytest -q --tb=short`），仅失败时展开详尽日志，严禁把大段全绿测试日志灌入上下文，亦严禁修改断言或硬编码返回值骗过测试。
-- 完成 SPEC 或特性开发并验证通过后，**自动判断是否需要增量更新 `docs/ai314/base/`**：仅当影响产品边界、架构分层/依赖、公开接口/Schema/CLI 或核心 UI 结构时同步更新对应段落（严守导图原则，只写职责、边界与契约入口，不写代码实现或函数注释细节）；纯内部实现、局部重构或 Bug 修复直接跳过。
-- 整个 SPEC 特性任务验证通过并完成文档同步后，在 Git 仓库内自动完成本地 `git commit`：仅精准暂存本次任务与关联 `docs/ai314/` 改动（严禁 `git add -A`/`.` 与 `--no-verify`），遵循仓库提交规范（默认 Conventional Commits），绝不自动 `push` 或 `merge`；未走 SPEC 的日常小改动不自动提交。
+## 4. DoD
+- **L0#verify**: Set DoD upfront; run quiet targeted tests (no `-v`), cite output; expand only on failure. Never weaken tests.
+- **L0#doc2080**: Tables/Mermaid/bullets; no code dumps or changelogs. Caps: `base≤120L`, `SPEC M≤60/L≤100L`, `Plan≤80L`, `lessons≤150L`. Sync `base/` only if boundary/arch/contract/UI changed.
+- **L0#review-gate**: 1-round review; rework only `Critical`/`Important`; log `Minor`.
+- **L0#commit**: After SPEC DoD+docs, per-repo commit w/ `git add <files>` (no `-A`/`.`, `--no-verify`, `push`/`merge`).
 
-## 5. 安全底线（不可豁免）
-- 密钥、Token、凭证一律通过环境变量注入，`.env*` 加入 `.gitignore`，严禁硬编码进代码、文档或日志。
+## 5. Security
+- **L0#sec**: Secrets via env vars only; `.env*` gitignored; never hardcode.

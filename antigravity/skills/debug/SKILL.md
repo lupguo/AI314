@@ -1,39 +1,16 @@
 ---
 name: debug
-description: 当遇到 Bug、测试失败、构建报错、线上异常或任何非预期行为时使用（可自动触发或通过 /ai314:debug 显式调用），坚持先定位根因再修复，拦截一切治标补丁。
+description: Bug/测试失败/报错排查：先根因并扫同类型隐患
 ---
+# debug: Root-Cause & Sibling Sweep
 
-# AI314 系统化 Debug（根因优先）
+GATE: Prove root cause before editing code.
+NEVER: swallow errors, sleep/retry hacks, bypasses, weaker lint/tests.
 
-## 铁律
+FLOW:
+1. Repro: read full error/trace + recent diff; isolate failing boundary/layer w/ minimal cmd.
+2. Trace: walk backward to bad-value origin; test 1 falsifiable hypothesis/variable at a time.
+3. Sibling Sweep: before editing, grep same bug class in affected modules. Fix tiny same-cause hits+tests in scope; list out-of-scope `file:line` follow-ups (`L0#code`).
+4. Fix: failing regression test -> minimal root-cause fix -> quiet verify (`L0#verify`).
 
-```
-未完成根因定位前，禁止修改业务代码试错。
-```
-
-严禁以下治标行为：`try-catch` 吞异常、随意加 `sleep`/重试掩盖竞态、硬编码特判绕过报错、放宽 lint/类型检查、修改断言或返回值骗过测试。
-
-## 四步闭环
-
-### 1. 复现与抓证据
-- 完整阅读报错信息、堆栈、退出码与行号，不跳过警告。
-- 用最小命令稳定复现问题；无法稳定复现时先收集日志/输入样本，不要猜测。
-- 检查最近改动（`git diff` / `git log` / 环境与依赖变化）。
-- **多组件系统**（如 CLI → 脚本 → API → DB）：先在边界处记录入参、出参、配置/环境变量传播与状态，用一次运行定位究竟断在哪一层。
-
-### 2. 反向追踪与可证伪假设
-- 从报错点沿调用链向上反向追踪坏值的**源头**，在源头修，不在下游打补丁。
-- 提出 1 个最可能的根因假设与最小验证方式（日志/单测/断点），一次只验证一个变量。
-- 若假设被推翻，根据新证据重新提出假设，不叠加补丁。
-
-### 3. 最小失败回归用例
-- 在修改被测代码前，先编写一个能稳定复现该 Bug 的最小失败测试（若受环境限制确实无法写单测，记录可重复执行的验证命令）。
-- 确认该用例因**预期根因**失败。
-
-### 4. 最小根因修复与验证
-- 仅在根因处做 Minimal Diff 修复（L0 §3）。
-- 优先用定向、精简输出参数重跑回归用例与相关测试（如 `go test ./pkg/... -run TestX` 不加 `-v`、`pytest -q --tb=short`），仅失败时展开详尽日志；确认通过且无副作用（L0 §4），附上精简命令与结果摘要，禁止将大段全绿日志灌入上下文。
-
-## 连续失败熔断
-
-**同一问题连续修复失败 2 次时，立即停手。** 不要尝试第 3 次补丁——退回第 1 步重新审视架构假设、环境状态与证据，必要时向用户汇报已排查事实与两种可能方向。
+BREAKER: 2 failed fixes -> STOP; re-check evidence, report facts + 2 options.
