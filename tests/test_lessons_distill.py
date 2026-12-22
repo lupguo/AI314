@@ -1,15 +1,17 @@
 """lessons 提炼：lessons.md 读写合并、全局库、distill 流程（桩 runner）。"""
+import io
 import json
 import os
 import shutil
 import subprocess
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 
 import helpers  # noqa: F401  注入 sys.path
 
-from lessons import config, distill, inbox, store
+from lessons import cli, config, distill, inbox, store
 
 TODAY = "2026-11-27"
 
@@ -176,6 +178,22 @@ class DistillTest(unittest.TestCase):
         distill.maybe_run(self.proj, cfg, env)
         self.assertFalse((self.home / "prompt.txt").exists())
         self.assertEqual(len(self.proj.items()), 15)
+
+    def test_multi_repo_distill_returns_1_with_candidates(self):
+        ws = Path(tempfile.mkdtemp(prefix="ai314-mdistill-")).resolve()
+        self.addCleanup(shutil.rmtree, ws, True)
+        a, b = ws / "a", ws / "b"
+        subprocess.run(["git", "init", "-q", str(a)], check=True)
+        subprocess.run(["git", "init", "-q", str(b)], check=True)
+        env = {"AI314_HOME": str(self.home), "HOME": str(self.home), "PATH": os.environ["PATH"]}
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = cli.main(["distill", "--project", str(ws)], env=env)
+        out = buf.getvalue()
+        self.assertEqual(rc, 1)
+        self.assertIn("multi-repo workspace detected", out)
+        self.assertIn(str(a), out)
+        self.assertIn(str(b), out)
 
 
 if __name__ == "__main__":

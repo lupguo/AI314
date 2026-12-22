@@ -87,11 +87,11 @@ flowchart TD
 
 | 模块 | 职责 |
 | :-- | :-- |
-| `cli.py` | 命令分发与 `capture` 热路径（校验 `AI314_HEADLESS`、`os.fork()` 脱离 stdio 后台执行、`status`） |
-| `commands.py` | 按需懒加载执行 `digest`、`clear`、`stats`、`distill`、`contribute`、`doctor` |
+| `cli.py` | 命令分发与 `capture` 热路径（校验 `AI314_HEADLESS`、`os.fork()` 脱离 stdio 后台执行、多仓工作区按 transcript 编辑路径归属目标子仓与 `preferred` 粘性、`status` 多仓列子仓及遗留目录告警） |
+| `commands.py` | 按需懒加载执行 `digest`、`clear`、`stats`、`distill`、`contribute`、`doctor`；多仓父目录未指定子仓时输出候选清单并返回退出码 `1` |
 | `config.py` | 读取 `~/.ai314/config.toml`，合并默认值与环境变量覆盖，忽略未知键并记录告警 |
-| `paths.py` | 解析 `AI314_HOME`（默认 `~/.ai314`）、`data/logs/lessons.log`、项目根（git toplevel 或唯一子仓库，跳过家目录及上级）与匿名 `project_id`（SHA-1 前 8 位） |
-| `hookio.py` | 归一化两端 Stop Hook stdin JSON（Claude snake_case vs Antigravity camelCase） |
+| `paths.py` | 解析 `AI314_HOME`（默认 `~/.ai314`）、`data/logs/lessons.log`、项目根与多仓工作区（`resolve_project` / `resolve_workspaces` / `child_git_repos` / `match_repo` / `infer_project_from_paths`，多仓不回退父目录、跳过家目录及上级）与匿名 `project_id`（SHA-1 前 8 位） |
+| `hookio.py` | 归一化两端 Stop Hook stdin JSON（Claude snake_case vs Antigravity camelCase，保留并过滤多根 `workspacePaths`） |
 | `transcript.py` | 按 byte offset 增量解析两端会话 JSONL transcript |
 | `signals.py` | 0-token 规则抽取 5 类信号（`correction`/`ok`/`rework`/`test_flip`/`tool_fail`），维护跨轮 `_Turn` 状态 |
 | `inbox.py` | 管理项目内 `.ai314/` 文件读写、PID 活性检查文件锁（`STALE_LOCK = 1800s`）与并发 `pending.jsonl` 延迟队列 |

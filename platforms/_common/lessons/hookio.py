@@ -11,6 +11,7 @@ class HookInput:
     transcript: Path
     cwd: str
     session: str
+    workspaces: tuple[str, ...] = ()
 
 
 def parse(platform: str, raw: str) -> HookInput | None:
@@ -20,11 +21,16 @@ def parse(platform: str, raw: str) -> HookInput | None:
         return None
     if not isinstance(d, dict):
         return None
+    ws_tuple: tuple[str, ...] = ()
     if platform == "antigravity":
-        ws = d.get("workspacePaths") or []
-        tp, cwd, sid = d.get("transcriptPath"), (ws[0] if ws else d.get("cwd", "")), d.get("conversationId")
+        raw_ws = d.get("workspacePaths")
+        if isinstance(raw_ws, list):
+            ws_tuple = tuple(x.strip() for x in raw_ws if isinstance(x, str) and x.strip())
+        tp = d.get("transcriptPath")
+        cwd = ws_tuple[0] if ws_tuple else d.get("cwd", "")
+        sid = d.get("conversationId")
     else:
         tp, cwd, sid = d.get("transcript_path"), d.get("cwd", ""), d.get("session_id")
     if not tp:
         return None
-    return HookInput(Path(tp), cwd or "", sid or Path(tp).stem)
+    return HookInput(Path(tp), cwd or "", sid or Path(tp).stem, ws_tuple)

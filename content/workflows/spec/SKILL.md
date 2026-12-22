@@ -11,11 +11,12 @@ description: 当用户提出新功能、模块设计、架构改造或需求存�
 
 - **铁律**：**查明事实是 AI 的职责，做决策归用户（Finding facts is your job; decisions are the user's）**。AI 自查代码现状、依赖版本、调用链与既有约定（零废话提问）；业务语义、产品取舍与不可逆分歧带权衡和推荐默认解交由用户拍板。
 
-1. **先读导图**：读取项目 `docs/ai314/base/`（`PRODUCT` / `ARCH` / `API` / `UI`）与 `docs/ai314/lessons.md`，快速建立全局导航心智。
+0. **锁定 `<repo_root>`**：按 L0 §0 确定目标 Git 仓根（多仓父目录按任务触及子仓定位，意图模糊先简短确认目标仓；跨多仓需求须先确认一个主仓 `<primary_repo>` 作为 `<repo_root>`，严禁默认落盘到非 Git 父目录）。
+1. **先读导图**：读取 `<repo_root>/docs/ai314/base/`（`PRODUCT` / `ARCH` / `API` / `UI`）与 `<repo_root>/docs/ai314/lessons.md`，快速建立全局导航心智。
 2. **Git 增量探针**（低成本防文档过期）：在含 `docs/ai314/base/` 的 Git 仓库中，先跑只读命令查看文档上次更新以来的变更文件路径（不重读全仓）：
    ```sh
-   git log -n 1 --format=%h -- docs/ai314/base/
-   git diff --stat <sha>..HEAD -- ':!docs/' && git status --short
+   git -C "<repo_root>" log -n 1 --format=%h -- docs/ai314/base/
+   git -C "<repo_root>" diff --stat <sha>..HEAD -- ':!docs/' && git -C "<repo_root>" status --short
    ```
 3. **定点核实**：仅读取本次需求直接触及的源码/配置/Schema，以及探针清单中与之重叠的文件。若发现 `docs/ai314/base/` 与代码现状漂移，以代码为最终事实并显式向用户标注漂移点。
 4. **尊重历史默认值**：`lessons.md` 中“可默认放行的提问”直接采用，不再反复打断。
@@ -38,12 +39,12 @@ description: 当用户提出新功能、模块设计、架构改造或需求存�
 
 当界面布局、多态交互、状态流转或复杂架构用纯文字难以清晰表达时：
 
-- 主动生成可交互的 HTML 原型草稿或视图组件（保存到 `docs/_drafts/` 或 `.ai314/drafts/`，确认加入 `.gitignore`），或用 Puml、Mermaid 图展示关键流转。
+- 主动生成可交互的 HTML 原型草稿或视图组件（保存到 `<repo_root>/docs/_drafts/` 或 `<repo_root>/.ai314/drafts/`，确认加入 `.gitignore`），或用 Puml、Mermaid 图展示关键流转。
 - 等用户直观确认布局/流程后，再把最终结论沉淀进 SPEC。
 
 ## 5. SPEC 落盘、盲审与确认硬门禁
 
-对齐完成后，写入单文件 `docs/ai314/specs/YYYY-MM-DD-<slug>.md`：
+对齐完成后，写入单文件 `<repo_root>/docs/ai314/specs/YYYY-MM-DD-<slug>.md`（跨多仓需求在正文显式列出受影响的关联仓库）：
 
 - **背景、目标与非目标 / 反目标**（明确“什么不算完成”或“做成了但算失败”）。
 - **关键决策与默认项**（方案 Tradeoff 结论 + 标明 AI 默认采用的细节）。

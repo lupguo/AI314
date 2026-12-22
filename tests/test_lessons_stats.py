@@ -139,6 +139,18 @@ class StatsTest(unittest.TestCase):
         for token in ("周期", "会话", "汇总", "1.00", "2", "3 行"):
             self.assertIn(token, md)
 
+    def test_multi_repo_stats_returns_1_with_candidates(self):
+        ws = Path(tempfile.mkdtemp(prefix="ai314-mstats-")).resolve()
+        self.addCleanup(shutil.rmtree, ws, True)
+        a, b = ws / "a", ws / "b"
+        subprocess.run(["git", "init", "-q", str(a)], check=True)
+        subprocess.run(["git", "init", "-q", str(b)], check=True)
+        rc, out = self._run_cli(["stats", "--project", str(ws)])
+        self.assertEqual(rc, 1)
+        self.assertIn("multi-repo workspace detected", out)
+        self.assertIn(str(a), out)
+        self.assertIn(str(b), out)
+
 
 if __name__ == "__main__":
     unittest.main()

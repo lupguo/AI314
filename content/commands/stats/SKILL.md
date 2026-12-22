@@ -19,18 +19,19 @@ description: 仅当用户显式调用 /ai314:stats 时使用：查看当前项�
 
 ## 2. 解析参数与执行
 
-`<项目根>` 取当前工作区/Git 根目录（如 `git rev-parse --show-toplevel`，非 Git 目录用当前目录）。
+`<repo_root>` 按 L0 §0 解析（Git 仓库取 `git rev-parse --show-toplevel`；非 Git 目录含唯一子仓取该子仓；纯非 Git 目录用当前目录）。若当前位于多仓父目录且用户未指定子仓，先执行 `status` 展示各子仓概览或询问目标子仓，避免直接对父目录执行 `stats` 报错。
 
-- **查看运行状态**：当参数为 `status`，或用户明确询问采集配置、模式、运行状态时：
+- **查看运行状态**：当参数为 `status`，或用户明确询问采集配置、模式、运行状态，或在多仓父目录未指定子仓时：
   ```sh
-  cd "<项目根>" && "<SCRIPT>" status
+  "<SCRIPT>" status
   ```
+  （若需查指定子仓状态，先 `cd "<repo_root>"` 再运行。）
 - **查看效果统计（默认）**：其他情况执行 `stats`：
   - 无参数 → 全部历史
   - 参数含数字 `N` 或 `--days N` → 追加 `--days N`
   - 参数含 `--json` → 追加 `--json`
   ```sh
-  "<SCRIPT>" stats --project "<项目根>" [--days N] [--json]
+  "<SCRIPT>" stats --project "<repo_root>" [--days N] [--json]
   ```
 
 ## 3. 输出规则

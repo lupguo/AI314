@@ -65,6 +65,36 @@ def _detach() -> bool:
     return True
 
 
+def _resolve_multi_repo_target(
+    platform: str, hi: hookio.HookInput, candidates: list[Path], env
+) -> Path | None:
+    events, _ = transcript.read(platform, hi.transcript, 0)
+    edit_paths = [e.path for e in events if e.role == "call" and e.path]
+    base_dir = Path(hi.cwd).resolve() if hi.cwd and Path(hi.cwd).is_dir() else None
+    preferred = {
+        c.resolve()
+        for c in candidates
+        if hi.session in (inbox.Project(c).state().get("sessions") or {})
+    }
+    matched = {
+        m for fp in edit_paths if (m := paths.match_repo(fp, candidates, base_dir=base_dir)) is not None
+    }
+    target = paths.infer_project_from_paths(edit_paths, candidates, base_dir=base_dir, preferred=preferred)
+    if target is None:
+        paths.log(
+            f"[capture] multi-repo ambiguous for session={hi.session} cwd={hi.cwd} candidates={len(candidates)}",
+            env,
+        )
+        return None
+    if len(matched) >= 2:
+        reason = "preferred" if target in preferred else "by-edit-count"
+        paths.log(
+            f"[capture] multi-repo cross-repo session={hi.session} target={target} reason={reason} matched={len(matched)}",
+            env,
+        )
+    return target
+
+
 def capture(platform: str, raw: str, env, foreground: bool = False) -> int:
     if env.get("AI314_HEADLESS") == "1":
         return 0
@@ -72,16 +102,31 @@ def capture(platform: str, raw: str, env, foreground: bool = False) -> int:
     hi = hookio.parse(platform, raw)
     if cfg.lessons["mode"] == "off" or hi is None:
         return 0
-    root = paths.project_root(hi.cwd, env)
-    if root is None:
+    root, candidates = paths.resolve_workspaces(hi.workspaces, hi.cwd, env)
+    if root is None and not candidates:
         return 0
-    proj = inbox.Project(root)
-    if proj.disabled():
+    if root is not None:
+        proj = inbox.Project(root)
+        if proj.disabled():
+            return 0
+        if not foreground and not _detach():
+            return 0
+        try:
+            _capture_work(proj, hi, platform, cfg, env)
+        except Exception as e:  # 后台失败只记日志，绝不影响会话
+            paths.log(f"[capture] {type(e).__name__}: {e}", env)
+        if not foreground:
+            os._exit(0)
         return 0
+    # 多仓工作区：先脱离热路径，再在后台依据 transcript 编辑路径归属目标子仓
     if not foreground and not _detach():
         return 0
     try:
-        _capture_work(proj, hi, platform, cfg, env)
+        target = _resolve_multi_repo_target(platform, hi, candidates, env)
+        if target is not None:
+            proj = inbox.Project(target)
+            if not proj.disabled():
+                _capture_work(proj, hi, platform, cfg, env)
     except Exception as e:  # 后台失败只记日志，绝不影响会话
         paths.log(f"[capture] {type(e).__name__}: {e}", env)
     if not foreground:
@@ -108,9 +153,20 @@ def status(env, cwd: str) -> int:
     except runner.RunError:
         print(f"runner: not found ({agent.get('runner')})")
     print(f"proxy: https={_mask(cfg.network['https_proxy'])} http={_mask(cfg.network['http_proxy'])}")
-    root = paths.project_root(cwd, env)
+    root, candidates = paths.resolve_project(cwd, env)
     if root:
         print(f"project: {root} ({paths.project_id(root)})  inbox: {len(inbox.Project(root).items())}")
+    elif candidates:
+        ws = Path(cwd).resolve()
+        print(f"workspace (multi-repo): {ws}")
+        for repo in candidates:
+            print(f"  - {repo} ({paths.project_id(repo)})  inbox: {len(inbox.Project(repo).items())}")
+        for rel in (".ai314", "docs/ai314"):
+            legacy = ws / rel
+            if legacy.exists():
+                print(f"warning: legacy dir detected under multi-repo workspace: {legacy} (not auto-migrated)")
+    else:
+        print(f"project: none ({cwd})")
     print(f"backoff: {json.dumps(backoff.snapshot(env), ensure_ascii=False)}")
     pj = paths.data_dir(env) / "projects.json"
     if pj.is_file():

@@ -16,17 +16,18 @@ description: 仅当用户显式调用 /ai314:init 时使用：从 0→1 按可�
 ## 2. 对齐与确认
 
 与用户简短确认：
+- 目标目录 `<repo_root>`（若当前处于多仓父目录如 `app/`，先确认新项目子目录路径如 `app/<new-proj>`，不在非 Git 父目录根生成骨架或 `docs/ai314/`）。
 - 选用的蓝图（允许混合或微调个别依赖，如数据库选型、包管理器）。
 - 项目核心定位（1~2 句，用于生成 `PRODUCT.md`）。
 - 是否需要立即创建目录骨架及模板文件（如蓝图目录内的 `Makefile.tpl`）。
 
-若项目已有代码或已有 `docs/ai314/base/`，**绝不覆盖**，提示改用 `/ai314:docs` 盘点或增量合并。
+若 `<repo_root>` 已有代码或已有 `docs/ai314/base/`，**绝不覆盖**，提示改用 `/ai314:docs` 盘点或增量合并。
 
 ## 3. 落盘项目骨架与安全项
 
-1. 按确认结果创建初始目录结构与蓝图附属模板（存在时）。
-2. 检查并按缺失项追加 `.gitignore`：`.env`、`.env.*`、`.ai314/`、`docs/_drafts/`。
-3. 创建统一文档目录：`docs/ai314/base/`、`docs/ai314/specs/`、`docs/ai314/plans/`（不建空 Markdown 占位文件）。
+1. 在 `<repo_root>` 下按确认结果创建初始目录结构与蓝图附属模板（存在时）。
+2. 检查并按缺失项追加 `<repo_root>/.gitignore`：`.env`、`.env.*`、`.ai314/`、`docs/_drafts/`。
+3. 创建统一文档目录：`<repo_root>/docs/ai314/base/`、`<repo_root>/docs/ai314/specs/`、`<repo_root>/docs/ai314/plans/`（不建空 Markdown 占位文件）。
 
 ## 4. 生成项目初始文档 `docs/ai314/base/`
 

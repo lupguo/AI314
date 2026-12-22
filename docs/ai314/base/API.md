@@ -51,8 +51,10 @@
 | `stats` | `--project <cwd>` `--days N` `--json` | 输出各周期纠偏/OK/返工/卡壳统计表（默认 Markdown，可选 JSON） |
 | `distill` | `--project <cwd>` | 加锁后手动触发无头提炼（非空时执行） |
 | `contribute` | 无 | 手动触发上游 PR 回流检查 |
-| `status` | 无 | 打印 `home`、`mode`、`contribute`、`runner`、脱敏代理地址、当前项目与 inbox 条数、`backoff`、项目映射及配置告警 |
+| `status` | 无 | 打印 `home`、`mode`、`contribute`、`runner`、脱敏代理地址、当前项目与 inbox 条数（多仓父目录列出各子仓并检测遗留 `.ai314/` 与 `docs/ai314/`；非项目目录显式输出 `project: none`）、`backoff`、项目映射及配置告警 |
 | `doctor` | 无 | 依次预检网络连通性与无头 Runner 输出（期望 JSON `{"ok":1}`） |
+
+多仓工作区约定：`digest`、`clear`、`stats`、`distill` 在多仓父目录（非 Git 且直接非隐藏子目录含 ≥2 个 Git 仓）下不回退到父目录，改为向 stdout 输出候选子仓清单并返回退出码 `1`。
 
 ## 4. 配置文件、项目侧数据与 Hook I/O 契约
 
@@ -87,7 +89,7 @@
 
 - **Stop Hook stdin JSON**：
   - Claude：`transcript_path`、`cwd`、`session_id`
-  - Antigravity：`transcriptPath`、`workspacePaths`（取首项，缺省回退 `cwd`）、`conversationId`
+  - Antigravity：`transcriptPath`、`workspacePaths`（过滤非字符串/空白项后保留全部有效路径用于多根 Git 仓归属，仅将 Git 仓纳入候选；`cwd` 取过滤后首项，缺省回退 `cwd`）、`conversationId`
 - **SessionStart Hook stdout**：
   - Claude：`{"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "<AI314_CONSTITUTION>...</AI314_CONSTITUTION>"}}`
   - Antigravity：固定输出 `{}`（后台静默运行 `auto-update` / `capture`）

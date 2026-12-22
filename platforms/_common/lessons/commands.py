@@ -10,10 +10,22 @@ from . import config, contribute, digest, distill, inbox, netcheck, paths, runne
 DOCTOR_PROMPT = 'Reply with exactly this JSON and nothing else: {"ok":1}'
 
 
+def _require_project(project: str, env) -> Path | None:
+    root, candidates = paths.resolve_project(project, env)
+    if root is not None:
+        return root
+    if candidates:
+        print(f"multi-repo workspace detected under {project}; specify --project <repo>:")
+        for repo in candidates:
+            print(f"  - {repo}")
+        return None
+    print(f"not a project dir: {project}")
+    return None
+
+
 def _digest(project: str, limit: int, as_json: bool, env) -> int:
-    root = paths.project_root(project, env)
+    root = _require_project(project, env)
     if root is None:
-        print(f"not a project dir: {project}")
         return 1
     data = digest.collect(inbox.Project(root), limit=limit)
     if as_json:
@@ -24,9 +36,8 @@ def _digest(project: str, limit: int, as_json: bool, env) -> int:
 
 
 def _clear(project: str, count: int | None, env) -> int:
-    root = paths.project_root(project, env)
+    root = _require_project(project, env)
     if root is None:
-        print(f"not a project dir: {project}")
         return 1
     try:
         removed = digest.clear_inbox(inbox.Project(root), count=count)
@@ -38,9 +49,8 @@ def _clear(project: str, count: int | None, env) -> int:
 
 
 def _stats(project: str, days: int | None, as_json: bool, env) -> int:
-    root = paths.project_root(project, env)
+    root = _require_project(project, env)
     if root is None:
-        print(f"not a project dir: {project}")
         return 1
     data = stats.collect(inbox.Project(root), days=days)
     if as_json:
@@ -51,9 +61,8 @@ def _stats(project: str, days: int | None, as_json: bool, env) -> int:
 
 
 def _distill(project: str, env) -> int:
-    root = paths.project_root(project, env)
+    root = _require_project(project, env)
     if root is None:
-        print(f"not a project dir: {project}")
         return 1
     proj = inbox.Project(root)
     with proj.lock() as got:

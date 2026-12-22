@@ -113,10 +113,18 @@ class SignalsTest(unittest.TestCase):
 class HookIoTest(unittest.TestCase):
     def test_parse_both(self):
         c = hookio.parse("claude", json.dumps({"transcript_path": "/t.jsonl", "cwd": "/w", "session_id": "s"}))
-        self.assertEqual((str(c.transcript), c.cwd, c.session), ("/t.jsonl", "/w", "s"))
+        self.assertEqual((str(c.transcript), c.cwd, c.session, c.workspaces), ("/t.jsonl", "/w", "s", ()))
         a = hookio.parse("antigravity", json.dumps({"transcriptPath": "/a.jsonl", "workspacePaths": ["/w2"],
                                                     "conversationId": "c"}))
-        self.assertEqual((str(a.transcript), a.cwd, a.session), ("/a.jsonl", "/w2", "c"))
+        self.assertEqual((str(a.transcript), a.cwd, a.session, a.workspaces), ("/a.jsonl", "/w2", "c", ("/w2",)))
+        m = hookio.parse("antigravity", json.dumps({
+            "transcriptPath": "/m.jsonl",
+            "workspacePaths": ["", "   ", 123, " /ws/a ", "/ws/b"],
+            "cwd": "/fallback",
+            "conversationId": "c2",
+        }))
+        self.assertEqual(m.workspaces, ("/ws/a", "/ws/b"))
+        self.assertEqual(m.cwd, "/ws/a")
         self.assertIsNone(hookio.parse("claude", "garbage"))
 
 
@@ -242,6 +250,134 @@ class CaptureTest(unittest.TestCase):
         r = subprocess.run([str(ENTRY), "status"], cwd=self.proj, env=self.env, capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("runner", r.stdout)
+
+    def _make_multi_repo_ws(self):
+        ws = Path(tempfile.mkdtemp(prefix="ai314-multi-")).resolve()
+        self.addCleanup(shutil.rmtree, ws, True)
+        p1 = ws / "proj1"
+        p2 = ws / "proj2"
+        subprocess.run(["git", "init", "-q", str(p1)], check=True)
+        subprocess.run(["git", "init", "-q", str(p2)], check=True)
+        return ws, p1, p2
+
+    def _write_claude_edit_tr(self, path: Path, edits: list[str], extra_lines: list[dict] | None = None):
+        rows = [
+            {"type": "user", "message": {"role": "user", "content": "请修改文件"}},
+            {"type": "assistant", "message": {"role": "assistant", "content": [
+                {"type": "tool_use", "id": f"u{i}", "name": "Edit", "input": {"file_path": f}}
+                for i, f in enumerate(edits)
+            ]}},
+            {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": "继续吗？"}]}},
+            {"type": "user", "message": {"role": "user", "content": "ok"}},
+        ]
+        if extra_lines:
+            rows.extend(extra_lines)
+        path.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n", encoding="utf-8")
+
+    def test_multi_repo_capture_routes_to_edited_subrepo(self):
+        ws, p1, p2 = self._make_multi_repo_ws()
+        tr = self.home / "multi.jsonl"
+        self._write_claude_edit_tr(tr, [str(p1 / "a.py")])
+        payload = json.dumps({"transcript_path": str(tr), "cwd": str(ws), "session_id": "ms1"})
+        self.assertEqual(cli.capture("claude", payload, self.env, foreground=True), 0)
+        self.assertFalse((ws / ".ai314").exists())
+        self.assertEqual(len(inbox.Project(p1).items()), 1)
+        self.assertEqual(inbox.Project(p2).items(), [])
+
+    def test_multi_repo_capture_qa_only_skips_and_logs(self):
+        ws, p1, p2 = self._make_multi_repo_ws()
+        tr = self.home / "qa.jsonl"
+        tr.write_text(
+            json.dumps({"type": "user", "message": {"role": "user", "content": "介绍一下项目"}}) + "\n"
+            + json.dumps({"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": "好的。"}]}}) + "\n",
+            encoding="utf-8",
+        )
+        payload = json.dumps({"transcript_path": str(tr), "cwd": str(ws), "session_id": "ms-qa"})
+        self.assertEqual(cli.capture("claude", payload, self.env, foreground=True), 0)
+        self.assertFalse((ws / ".ai314").exists())
+        self.assertFalse((p1 / ".ai314").exists())
+        self.assertFalse((p2 / ".ai314").exists())
+        log = (self.home / "data/logs/lessons.log").read_text(encoding="utf-8")
+        self.assertIn("multi-repo ambiguous", log)
+
+    def test_multi_repo_capture_sticky_preferred_and_no_dup(self):
+        ws, p1, p2 = self._make_multi_repo_ws()
+        tr = self.home / "sticky.jsonl"
+        self._write_claude_edit_tr(tr, [str(p1 / "a.py")])
+        payload = json.dumps({"transcript_path": str(tr), "cwd": str(ws), "session_id": "ms-sticky"})
+        cli.capture("claude", payload, self.env, foreground=True)
+        self.assertEqual(len(inbox.Project(p1).items()), 1)
+        # 第 2 轮在 proj2 编辑 2 次，因 proj1 已有 preferred 会话记录，仍归属 proj1 且不重复采集
+        with tr.open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"type": "assistant", "message": {"role": "assistant", "content": [
+                {"type": "tool_use", "id": "b1", "name": "Edit", "input": {"file_path": str(p2 / "1.py")}},
+                {"type": "tool_use", "id": "b2", "name": "Edit", "input": {"file_path": str(p2 / "2.py")}},
+            ]}}) + "\n")
+            f.write(json.dumps({"type": "user", "message": {"role": "user", "content": "不对，再改"}}) + "\n")
+        cli.capture("claude", payload, self.env, foreground=True)
+        self.assertEqual(len(inbox.Project(p1).items()), 2)
+        self.assertFalse((p2 / ".ai314").exists())
+        self.assertFalse((ws / ".ai314").exists())
+
+    def test_multi_repo_capture_preferred_disabled_skips(self):
+        ws, p1, p2 = self._make_multi_repo_ws()
+        tr = self.home / "dis.jsonl"
+        self._write_claude_edit_tr(tr, [str(p1 / "a.py")])
+        payload = json.dumps({"transcript_path": str(tr), "cwd": str(ws), "session_id": "ms-dis"})
+        cli.capture("claude", payload, self.env, foreground=True)
+        self.assertEqual(len(inbox.Project(p1).items()), 1)
+        (p1 / ".ai314/disabled").touch()
+        with tr.open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"type": "assistant", "message": {"role": "assistant", "content": [
+                {"type": "tool_use", "id": "b1", "name": "Edit", "input": {"file_path": str(p2 / "1.py")}},
+                {"type": "tool_use", "id": "b2", "name": "Edit", "input": {"file_path": str(p2 / "2.py")}},
+            ]}}) + "\n")
+            f.write(json.dumps({"type": "user", "message": {"role": "user", "content": "不对，改错了"}}) + "\n")
+        cli.capture("claude", payload, self.env, foreground=True)
+        self.assertEqual(len(inbox.Project(p1).items()), 1)
+        self.assertFalse((p2 / ".ai314").exists())
+
+    def test_agy_multi_workspace_paths_routing(self):
+        ws, p1, p2 = self._make_multi_repo_ws()
+        notes = ws / "notes"
+        notes.mkdir()
+        tr = self.home / "agy_multi.jsonl"
+        tr.write_text(
+            json.dumps({"type": "USER_INPUT", "content": "<USER_REQUEST>改文件</USER_REQUEST>"}) + "\n"
+            + json.dumps({"type": "PLANNER_RESPONSE", "content": "继续吗？",
+                          "tool_calls": [{"name": "edit_file", "args": {"Path": str(p2 / "main.go")}}]}) + "\n"
+            + json.dumps({"type": "USER_INPUT", "content": "<USER_REQUEST>ok</USER_REQUEST>"}) + "\n",
+            encoding="utf-8",
+        )
+        # 双 Git 仓按编辑路径归属 proj2
+        raw = json.dumps({"transcriptPath": str(tr), "workspacePaths": [str(p1), str(p2)], "conversationId": "ag1"})
+        self.assertEqual(cli.capture("antigravity", raw, self.env, foreground=True), 0)
+        self.assertEqual(len(inbox.Project(p2).items()), 1)
+        self.assertFalse((p1 / ".ai314").exists())
+        # 非 Git + Git 仓混合过滤普通目录，唯一归属 proj1
+        tr2 = self.home / "agy_mix.jsonl"
+        tr2.write_text(
+            json.dumps({"type": "USER_INPUT", "content": "<USER_REQUEST>问一下</USER_REQUEST>"}) + "\n"
+            + json.dumps({"type": "PLANNER_RESPONSE", "content": "继续吗？"}) + "\n"
+            + json.dumps({"type": "USER_INPUT", "content": "<USER_REQUEST>ok</USER_REQUEST>"}) + "\n",
+            encoding="utf-8",
+        )
+        raw2 = json.dumps({"transcriptPath": str(tr2), "workspacePaths": [str(notes), str(p1)], "conversationId": "ag2"})
+        self.assertEqual(cli.capture("antigravity", raw2, self.env, foreground=True), 0)
+        self.assertEqual(len(inbox.Project(p1).items()), 1)
+        self.assertFalse((notes / ".ai314").exists())
+
+    def test_multi_repo_capture_background_exits_cleanly_when_ambiguous(self):
+        ws, p1, p2 = self._make_multi_repo_ws()
+        tr = self.home / "bg.jsonl"
+        tr.write_text(json.dumps({"type": "user", "message": {"role": "user", "content": "hello"}}) + "\n", encoding="utf-8")
+        payload = json.dumps({"transcript_path": str(tr), "cwd": str(ws), "session_id": "ms-bg"})
+        r = subprocess.run([str(ENTRY), "capture", "--platform", "claude"], input=payload,
+                           env=self.env, capture_output=True, text=True, timeout=5)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertFalse((ws / ".ai314").exists())
+        self.assertFalse((p1 / ".ai314").exists())
+        self.assertFalse((p2 / ".ai314").exists())
 
 
 if __name__ == "__main__":

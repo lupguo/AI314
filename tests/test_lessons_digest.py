@@ -85,6 +85,46 @@ class DigestTest(unittest.TestCase):
         self.assertIn("3", out2)
         self.assertEqual(self.proj.items(), [])
 
+    def test_multi_repo_digest_and_clear_and_status(self):
+        ws = Path(tempfile.mkdtemp(prefix="ai314-mws-")).resolve()
+        self.addCleanup(shutil.rmtree, ws, True)
+        a, b = ws / "a", ws / "b"
+        subprocess.run(["git", "init", "-q", str(a)], check=True)
+        subprocess.run(["git", "init", "-q", str(b)], check=True)
+        pa = inbox.Project(a)
+        pa.ensure()
+        pa.append([{"kind": "ok", "user": "ok", "prev": "q?", "files": [], "cmd": "", "tail": ""}],
+                  {"platform": "claude", "session": "s"})
+        (ws / ".ai314").mkdir()
+        (ws / "docs/ai314").mkdir(parents=True)
+
+        for argv in (["digest", "--project", str(ws)], ["clear", "--project", str(ws)]):
+            rc, out = self._run_cli(argv)
+            self.assertEqual(rc, 1)
+            self.assertIn("multi-repo workspace detected", out)
+            self.assertIn(str(a), out)
+            self.assertIn(str(b), out)
+
+        old_cwd = os.getcwd()
+        try:
+            os.chdir(ws)
+            rc_s, out_s = self._run_cli(["status"])
+            self.assertEqual(rc_s, 0)
+            self.assertIn(f"workspace (multi-repo): {ws}", out_s)
+            self.assertIn(f"  - {a}", out_s)
+            self.assertIn("inbox: 1", out_s)
+            self.assertIn(f"  - {b}", out_s)
+            self.assertIn("warning: legacy dir detected under multi-repo workspace:", out_s)
+            self.assertIn(str(ws / ".ai314"), out_s)
+            self.assertIn(str(ws / "docs/ai314"), out_s)
+
+            os.chdir(self.home)
+            rc_h, out_h = self._run_cli(["status"])
+            self.assertEqual(rc_h, 0)
+            self.assertIn("project: none", out_h)
+        finally:
+            os.chdir(old_cwd)
+
 
 if __name__ == "__main__":
     unittest.main()

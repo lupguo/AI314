@@ -5,7 +5,7 @@ description: 仅当用户显式调用 /ai314:docs 时使用：全量提炼当前
 
 # AI314 项目核心信息提炼与文档同步
 
-仅在用户显式调用 `/ai314:docs` 时执行。`docs/ai314/base/` 是项目的**现状导航导图（Map）**，描述项目“**现在是什么样**”（代码与配置始终是最终事实，特性的“为什么改、怎么改”属于 `docs/ai314/specs/`）。
+仅在用户显式调用 `/ai314:docs` 时执行。先按 L0 §0 锁定 `<repo_root>`（多仓父目录未指定子仓时列出各 Git 子仓请用户选择或确认逐仓处理，严禁默认写入非 Git 父目录）。`<repo_root>/docs/ai314/base/` 是项目的**现状导航导图（Map）**，描述项目“**现在是什么样**”（代码与配置始终是最终事实，特性的“为什么改、怎么改”属于 `<repo_root>/docs/ai314/specs/`）。
 
 | 文件 | 必选/可选 | 核心内容 |
 | :-- | :-- | :-- |
@@ -23,7 +23,7 @@ description: 仅当用户显式调用 /ai314:docs 时使用：全量提炼当前
 
 ## 兼容旧目录检测
 
-若项目存在旧版 `docs/base/` 或 `docs/00-plans/` / `docs/0x-*/`：列出差异并询问用户是否迁移合并到 `docs/ai314/base/`，未经确认不自动移动或删除。
+若项目存在旧版 `docs/base/`、`docs/00-plans/` / `docs/0x-*/`，或多仓父目录存在遗留 `<workspace>/docs/ai314/`：列出差异并询问用户是否迁移合并到 `<repo_root>/docs/ai314/base/`，未经确认不自动移动或删除。
 
 ## 模式 A：全量提炼（`init` 或 `docs/ai314/base/` 缺失/过期时）
 
@@ -34,6 +34,6 @@ description: 仅当用户显式调用 /ai314:docs 时使用：全量提炼当前
 
 ## 模式 B：增量同步（`sync` 或漂移校准时）
 
-1. 确定变更基线：若指定了分支/范围则取 `git diff --stat <base>...HEAD`；未指定时自动以 `docs/ai314/base/` 最近一次提交为基线，跑 `git log -n 1 --format=%h -- docs/ai314/base/` 与 `git diff --stat <sha>..HEAD -- ':!docs/'`（加 `git status --short`）定位历史漂移。
+1. 确定变更基线：若指定了分支/范围则取 `git -C "<repo_root>" diff --stat <base>...HEAD`；未指定时自动以 `docs/ai314/base/` 最近一次提交为基线，跑 `git -C "<repo_root>" log -n 1 --format=%h -- docs/ai314/base/` 与 `git -C "<repo_root>" diff --stat <sha>..HEAD -- ':!docs/'`（加 `git -C "<repo_root>" status --short`）定位历史漂移。
 2. 仅定点读取受变更影响的关键文件与关联 SPEC（`docs/ai314/specs/`），**严禁重读全仓**；仅当影响导图级内容（产品边界/架构分层/公开契约/核心 UI）时增量修改对应段落，纯内部实现或 Bug 修复直接跳过。
 3. 严禁全量重写，保持表述为“当前真实状态”；影响清单外若发现其他导图与代码不一致，列出漂移清单交用户确认后再改。
