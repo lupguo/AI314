@@ -2,7 +2,7 @@
 
 AI314 = AI31415926…：一套遵循 **Less Is More** 原则的 AI 工程实践插件，面向 Claude Code（含 tclaude）与 Google Antigravity（agy）。
 
-核心理念：**插件侧极薄，项目侧收敛。** 插件只提供极短常驻底线、2 个可自动推导工作流、7 个纯显式命令与可扩展栈蓝图；每个业务项目的架构、产品、接口、UI 与踩坑经验统一落盘在项目自己的 `docs/ai314/` 中，不再靠全局重提示词反复猜。
+核心理念：**插件侧极薄，项目侧收敛。** 插件只提供极短常驻底线、2 个可自动推导工作流、8 个纯显式命令与可扩展栈蓝图；每个业务项目的架构、产品、接口、UI 与踩坑经验统一落盘在项目自己的 `docs/ai314/` 中，不再靠全局重提示词反复猜。
 
 ## 插件架构（v2）
 
@@ -10,7 +10,7 @@ AI314 = AI31415926…：一套遵循 **Less Is More** 原则的 AI 工程实践�
 | :-- | :-- | :-- | :-- |
 | L0 常驻底线 | `content/constitution/CONSTITUTION_L0.md` | 每次会话常驻（无自动技能索引表） | 6 条核心原则：项目真相优先、Think Before Coding、Simplicity First、Surgical Changes & Root-Cause Fix、DoD、安全底线 |
 | 工作流（可自动推导） | `content/workflows/` | 按意图自动触发或 `/ai314:<name>` | `spec`（需求对齐→SPEC，融合 brainstorming / grill-me）、`debug`（根因排查→回归修复） |
-| 显式命令 | `content/commands/` | 仅显式调用（Claude 注入 `disable-model-invocation: true`） | `init`、`docs`、`tasks`、`execute`、`review`、`worktree`、`retro` |
+| 显式命令 | `content/commands/` | 仅显式调用（Claude 注入 `disable-model-invocation: true`） | `init`、`docs`、`tasks`、`execute`、`review`、`worktree`、`retro`、`stats` |
 | 栈蓝图库 | `content/stacks/<name>/` | 仅打包进 `skills/init/stacks/`，日常不可见 | `go-microservice`、`web-admin`、`ios-app`、`macos-menubar`、`crawler-script` |
 
 扩展新项目技术栈只需新增 `content/stacks/<name>/BLUEPRINT.md`（含 `## 1.`~`## 4.` 四章）与可选模板文件，构建器自动发现并打包进 `/ai314:init`，零代码改动。
@@ -25,6 +25,7 @@ AI314 = AI31415926…：一套遵循 **Less Is More** 原则的 AI 工程实践�
 - `/ai314:review`：对照 L0、`docs/ai314/base/` 与关联 SPEC 审查改动/Diff/PR。
 - `/ai314:worktree`：启动隔离开发 worktree（start）或在 DoD 绿灯后收口清理（close）。
 - `/ai314:retro`：基于近期会话捕获的纠偏与高频 OK 信号，在强模型会话中复盘并沉淀 `lessons.md`（方案 A）。
+- `/ai314:stats`：只读查看当前项目效果统计（可选 `N` / `--days N`、`--json`），或 `/ai314:stats status` 查看采集配置与运行状态。
 
 ## 项目侧统一目录
 
@@ -38,7 +39,7 @@ docs/ai314/
 
 ## 经验采集与复盘（方案 A）
 
-默认 `lessons.mode = "capture-only"`：Stop hook 以 0-token 静默方式将纠偏、返工、测试翻转、连续失败与直接 OK 信号记录到项目 `.ai314/inbox.jsonl`（自带 gitignore）。无需配置外部 LLM API Key，按需运行 `/ai314:retro` 即可在当前强模型会话完成复盘、确认落盘并清理 inbox。
+默认 `lessons.mode = "capture-only"`：Stop hook 以 0-token 静默方式将纠偏、返工、测试翻转、连续失败与直接 OK 信号记录到项目 `.ai314/inbox.jsonl`（自带 gitignore）。无需配置外部 LLM API Key，按需运行 `/ai314:retro` 即可在当前强模型会话完成复盘、确认落盘并清理 inbox；会话内查看统计与运行状态可直接运行 `/ai314:stats` 或 `/ai314:stats status`。
 
 常用排障命令：
 

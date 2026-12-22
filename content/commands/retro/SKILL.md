@@ -16,7 +16,7 @@ description: 仅当用户显式调用 /ai314:retro 时使用：基于近期会�
    若找不到脚本，直接读取项目 `.ai314/inbox.jsonl` 与 `.ai314/state.json`。
 2. 读取本项目现有 `docs/ai314/lessons.md`（若存在），避免重复建议。
 3. 若 inbox 为空，直接告知用户“暂无待复盘信号”并结束；若用户想回顾特定历史会话，可按需读取 `state.json` 中指向的 transcript 补充上下文。
-   - 如需观察长期效果，可按需运行 `ai314-lessons stats --project <项目根>` 查看各周纠偏率、无效 OK 率与返工率趋势。
+   - 如需观察长期效果，可运行 `/ai314:stats`（底层对应 `ai314-lessons stats --project <项目根>`）查看各周纠偏率、无效 OK 率与返工率趋势。
 
 ## 2. 聚焦分析与严格分类
 
