@@ -5,7 +5,7 @@ description: 仅当用户显式调用 /ai314:tasks 时使用：参考分治思�
 
 # AI314 任务拆解（分治计划）
 
-仅在用户显式调用 `/ai314:tasks` 时执行。前置要求：必须已有用户确认的 SPEC（`docs/ai314/specs/YYYY-MM-DD-<slug>.md`）；若尚未对齐，提示先走 `ai314:spec`。若 SPEC 已由用户交互确认，直接拆解计划，不再启动冗余的子代理盲审。
+仅在用户显式调用 `/ai314:tasks` 时执行。前置要求：必须已有用户确认的 SPEC（`docs/ai314/specs/YYYY-MM-DD-<slug>.md`）；若尚未对齐，提示先走 `ai314:spec`。SPEC 盲审已在 spec 确认前收口；若 SPEC 已由用户确认，直接拆解计划，不再重复盲审。
 
 ## 1. 设计原则
 
@@ -37,6 +37,7 @@ description: 仅当用户显式调用 /ai314:tasks 时使用：参考分治思�
 5. **收尾任务（固定放在最后波次）**：
    - `Overall Review`（按整体需求复杂度二选一并写明理由）：`main-session`（改动集中/低中复杂度，主会话单轮精简自检）或 `independent-agent`（跨多模块/核心架构改动/高风险需求，派发 1 个独立 agent 对整个需求 diff 做单轮 SPEC 合规 + 代码质量审查）。
    - `Demand Regression`（针对本次需求的整体回归测试策略）：明确标注 `targeted-only`（仅跑受影响模块既有测试）或 `add-e2e-regression`（为本次需求的关键端到端/跨模块主链路补充并运行整体回归测试），并写明具体回归命令或新增用例路径。
-   - `docs/ai314/base/` 增量回写（SPEC 影响清单为“无”时省略）。
+   - `docs/ai314/base/` 导图回写评估（收尾按 SPEC 影响清单与实际 diff 自动决策是否增量更新，纯内部实现跳过；严守导图原则，不写代码实现细节）。
+   - `自动本地提交（Git Commit）`：前 3 项全部绿灯后，在 Git 仓库内仅精准暂存本次 SPEC 任务变更与关联 `docs/ai314/` 文件，遵循仓库提交规范完成本地 `git commit`（严禁 `git add -A`/`.`、`--no-verify` 或自动 `push`/`merge`）。
 
 完成后呈给用户确认计划，再进入 `/ai314:execute`。

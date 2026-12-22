@@ -18,11 +18,11 @@ AI314 = AI31415926…：一套遵循 **Less Is More** 原则的 AI 工程实践�
 ## 命令速查
 
 - `/ai314:init`：0→1 新项目起手，选择栈蓝图生成骨架、安全 `.gitignore` 与初始 `docs/ai314/base/`。
-- `/ai314:docs`：全量提炼存量项目核心信息（`PRODUCT` / `ARCH` / 可选 `API` / 可选 `UI`）或按 diff 增量同步。
-- `/ai314:spec`：需求对齐（事实/决策分离、Tradeoff 默认最优解、复杂 UI 出原型草稿）→ 产出待确认 SPEC。
+- `/ai314:docs`：全量提炼存量项目导航导图（`PRODUCT` / `ARCH` / 可选 `API` / 可选 `UI`）或按 `docs/ai314/base/` 上次提交基线增量校准漂移（防文档爆炸）。
+- `/ai314:spec`：需求对齐（事实/决策分离、导图+Git 增量探针、Tradeoff 默认最优解、复杂 UI 出原型草稿）→ 高复杂度 SPEC 确认前单轮无上下文盲审。
 - `/ai314:tasks`：基于分治思想把 SPEC 拆解为含并行波次（Wave）、接口契约与 DoD 命令的任务计划。
-- `/ai314:execute`：按任务规模选择当前会话或按波次派发 subagent 执行，并完成 SPEC 终验与文档回写。
-- `/ai314:review`：对照 L0、`docs/ai314/base/` 与关联 SPEC 审查改动/Diff/PR。
+- `/ai314:execute`：按任务规模选择当前会话或按波次派发 subagent 执行，完成 SPEC 终验、自动决策是否按导图原则增量更新 `docs/ai314/base/`，并在终验绿灯后自动完成本地 git commit。
+- `/ai314:review`：对照 L0、`docs/ai314/base/` 与关联 SPEC 审查改动/Diff/PR，或对 SPEC/RFC/技术方案/复杂 Prompt 做无上下文 Builder Check 盲审。
 - `/ai314:worktree`：启动隔离开发 worktree（start）或在 DoD 绿灯后收口清理（close）。
 - `/ai314:retro`：基于近期会话捕获的纠偏与高频 OK 信号，在强模型会话中复盘并沉淀 `lessons.md`（方案 A）。
 - `/ai314:stats`：只读查看当前项目效果统计（可选 `N` / `--days N`、`--json`），或 `/ai314:stats status` 查看采集配置与运行状态。
