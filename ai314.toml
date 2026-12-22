@@ -1,6 +1,6 @@
 [plugin]
 name = "ai314"
-version = "0.5.0"
+version = "0.6.0"
 description = "AI314 v2（Less Is More）：极薄 L0 底线 + spec/debug 工作流 + 8 显式命令 + 可扩展栈蓝图"
 author = "lupguo"
 repository = "https://github.com/lupguo/AI314"

@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.6.0 - 2026-12-23
+
+- 多仓库场景下将 docs/ai314 与 lessons 锚定到目标 Git 仓库根；构建校验新增 L0/SKILL 行数与 token 预算守卫及 CLI 统计；将 L0 宪法、spec/debug 工作流与 8 个显式命令重构为英文极简 DSL 以降低 token 消耗，并同步精简 docs/ai314/base/ 导图文档
+
 ## v0.5.0 - 2026-12-22
 
 - AI314 v2（Less Is More）架构升级：极薄 L0 底线 + spec/debug 工作流 + 8 显式命令（含 /ai314:stats）+ 5 套可扩展栈蓝图；默认方案 A 0-token 采集与 /ai314:retro 复盘；引入 docs/ai314/base/ 导图原则与 Git 增量探针、无上下文 Builder Check 盲审及 SPEC 终验自动本地 commit 闭环
