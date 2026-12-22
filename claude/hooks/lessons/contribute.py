@@ -44,14 +44,16 @@ class GitError(Exception):
 
 def target(owner: str) -> tuple[str, str]:
     if owner == "L0":
-        return "content/L0-constitution/AGENTS.base.md", "content/L0-constitution"
+        return "content/constitution/CONSTITUTION_L0.md", "content/constitution"
     if owner == "ok-defaults":
-        return "content/L0-constitution/skills/planning/SKILL.md", "content/L0-constitution/skills/planning"
+        return "content/workflows/spec/SKILL.md", "content/workflows/spec"
     if owner.startswith("new-stack:"):
-        d = f"content/L1-stacks/stack-{owner.split(':', 1)[1]}"
-        return f"{d}/SKILL.md", d
-    layer = "content/L1-stacks" if owner.startswith("stack-") else "content/L2-modes"
-    return f"{layer}/{owner}/SKILL.md", f"{layer}/{owner}"
+        d = f"content/stacks/{owner.split(':', 1)[1]}"
+        return f"{d}/BLUEPRINT.md", d
+    if owner.startswith("stack-"):
+        d = f"content/stacks/{owner.removeprefix('stack-')}"
+        return f"{d}/BLUEPRINT.md", d
+    return f"content/commands/{owner}/SKILL.md", f"content/commands/{owner}"
 
 
 def _scope(owner: str) -> str:

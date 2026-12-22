@@ -1,4 +1,4 @@
-"""命令入口：capture（Stop hook）| distill | contribute | status | doctor。"""
+"""命令入口：capture（Stop hook）| digest | clear | stats | distill | contribute | status | doctor。"""
 from __future__ import annotations
 
 import argparse
@@ -22,7 +22,12 @@ def _capture_locked(proj: inbox.Project, hi: hookio.HookInput, platform: str) ->
     sess = sessions.pop(hi.session, {})
     sessions[hi.session] = sess  # 移到末尾：按最近活跃淘汰
     sess["transcript"] = key
-    proj.append(signals.extract(events, sess), {"platform": platform, "session": hi.session})
+    extracted = signals.extract(events, sess)
+    proj.append(extracted, {"platform": platform, "session": hi.session})
+    kinds = [it.get("kind", "") for it in extracted if it.get("kind")]
+    if kinds or not sess.get("metrics_seen"):
+        proj.record_metrics(hi.session, platform, kinds)
+        sess["metrics_seen"] = True
     offsets[key] = end
     for old in list(sessions)[:-MAX_SESSIONS]:
         sessions.pop(old, None)
@@ -67,7 +72,7 @@ def capture(platform: str, raw: str, env, foreground: bool = False) -> int:
     hi = hookio.parse(platform, raw)
     if cfg.lessons["mode"] == "off" or hi is None:
         return 0
-    root = paths.project_root(hi.cwd)
+    root = paths.project_root(hi.cwd, env)
     if root is None:
         return 0
     proj = inbox.Project(root)
@@ -103,7 +108,7 @@ def status(env, cwd: str) -> int:
     except runner.RunError:
         print(f"runner: not found ({agent.get('runner')})")
     print(f"proxy: https={_mask(cfg.network['https_proxy'])} http={_mask(cfg.network['http_proxy'])}")
-    root = paths.project_root(cwd)
+    root = paths.project_root(cwd, env)
     if root:
         print(f"project: {root} ({paths.project_id(root)})  inbox: {len(inbox.Project(root).items())}")
     print(f"backoff: {json.dumps(backoff.snapshot(env), ensure_ascii=False)}")
@@ -124,6 +129,17 @@ def _parser() -> argparse.ArgumentParser:
     c.add_argument("--foreground", action="store_true")
     d = sub.add_parser("distill")
     d.add_argument("--project", default=os.getcwd())
+    dg = sub.add_parser("digest")
+    dg.add_argument("--project", default=os.getcwd())
+    dg.add_argument("--limit", type=int, default=50)
+    dg.add_argument("--json", action="store_true")
+    cl = sub.add_parser("clear")
+    cl.add_argument("--project", default=os.getcwd())
+    cl.add_argument("--count", type=int, default=None)
+    st = sub.add_parser("stats")
+    st.add_argument("--project", default=os.getcwd())
+    st.add_argument("--days", type=int, default=None)
+    st.add_argument("--json", action="store_true")
     sub.add_parser("contribute")
     sub.add_parser("status")
     sub.add_parser("doctor")

@@ -26,12 +26,26 @@ def log(msg: str, env=os.environ) -> None:
         f.write(f"{time.strftime('%F %T')} {msg}\n")
 
 
-def project_root(cwd: str) -> Path | None:
-    if not cwd or not Path(cwd).is_dir():
-        return None
-    r = subprocess.run(["git", "-C", cwd, "rev-parse", "--show-toplevel"],
+def _git_toplevel(d: Path) -> Path | None:
+    r = subprocess.run(["git", "-C", str(d), "rev-parse", "--show-toplevel"],
                        capture_output=True, text=True)
     return Path(r.stdout.strip()) if r.returncode == 0 and r.stdout.strip() else None
+
+
+def project_root(cwd: str, env=os.environ) -> Path | None:
+    """git 仓库取 toplevel；非 git 目录（如 agy 开在仓库上一级）取唯一子仓库，否则取自身。"""
+    if not cwd or not Path(cwd).is_dir():
+        return None
+    d = Path(cwd).resolve()
+    top = _git_toplevel(d)
+    if top:
+        return top
+    # 家目录及其上级不当项目：既会把 inbox 撒到 ~ 下，也与 AI314_HOME 默认位置冲突
+    h = Path(env.get("HOME", str(Path.home()))).resolve()
+    if d == h or d in h.parents:
+        return None
+    subs = [c for c in d.iterdir() if c.is_dir() and (c / ".git").exists()]
+    return subs[0] if len(subs) == 1 else d
 
 
 def project_id(root: Path) -> str:

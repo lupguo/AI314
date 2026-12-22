@@ -5,6 +5,7 @@ import contextlib
 import json
 import os
 import time
+from collections import Counter
 from pathlib import Path
 
 STALE_LOCK = 1800
@@ -27,6 +28,31 @@ class Project:
     @property
     def inbox(self) -> Path:
         return self.dir / "inbox.jsonl"
+
+    @property
+    def metrics_file(self) -> Path:
+        return self.dir / "metrics.jsonl"
+
+    def record_metrics(self, session: str, platform: str, kinds: list[str], ts: str | None = None) -> None:
+        entry = {
+            "ts": ts or time.strftime("%Y-%m-%dT%H:%M:%S"),
+            "session": session,
+            "platform": platform,
+            "counts": dict(Counter(k for k in kinds if k)),
+        }
+        with self.metrics_file.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+    def metrics(self) -> list[dict]:
+        if not self.metrics_file.is_file():
+            return []
+        out = []
+        for line in self.metrics_file.read_text(encoding="utf-8").splitlines():
+            try:
+                out.append(json.loads(line))
+            except ValueError:
+                continue
+        return out
 
     def append(self, items: list[dict], meta: dict) -> None:
         if not items:
