@@ -1,6 +1,6 @@
 # AI314 接口与契约真相（API）
 
-> 文档版本基线：AI314 v0.4.0｜覆盖配置文件、CLI、Hook I/O、脚本契约与环境变量。
+> 文档版本基线：AI314 v0.5.0｜覆盖配置文件、CLI、Hook I/O、脚本契约与环境变量。
 
 ## 1. `ai314.toml` Schema 与内容校验契约
 
@@ -28,7 +28,11 @@
   - 技能 `SKILL.md` frontmatter 缺少 `name`、`name != dir_name`、`name` 不是 ≤64 字符小写 kebab-case、`description` 长度 <10、违反层 `prefix` 或技能重名。
   - `stacks.target_skill` 不存在；栈目录名不是 ≤64 字符小写 kebab-case；缺少 `BLUEPRINT.md` 或缺少 `## 1.`、`## 2.`、`## 3.`、`## 4.` 任一章节。
   - 文本文件（`.md`/`.tpl`/`.html`/`.sh`/`.txt`/`.toml`/`.json`/`.yaml`/`.yml`/无后缀）命中硬编码密钥正则（常见 `sk-`、`ghp_`、`AKIA`、`password=...` 模式）。
-- **warn（不阻塞构建）**：单篇 `SKILL.md` 或 `BLUEPRINT.md` 超过 `220` 行。
+- **warn（不阻塞构建）**：
+  - L0 规则：`>35` 行（`MAX_RULE_LINES_WARN`）或估算 `>600` token（`MAX_RULE_TOKENS_WARN`）。
+  - 技能 `SKILL.md`：`>45` 行（`MAX_SKILL_LINES_WARN`）或估算 `>600` token（`MAX_SKILL_TOKENS_WARN`）。
+  - 栈蓝图 `BLUEPRINT.md`：仅校验行数 `>60`（`MAX_BLUEPRINT_LINES_WARN`；保留 `MAX_LINES_WARN` 别名），不校验 token。
+- **预算估算契约**：`estimate_tokens(text)` 按 `round(cjk * 1.1 + (len(text) - cjk) * 0.28)`（`CJK_RE = [\u4e00-\u9fff]`）计算；`budget_summary(project)` 返回只读 `BudgetSummary`（缺失文件记 `0`）。
 
 ## 2. 构建器 CLI（`ai314build`）
 
@@ -36,8 +40,8 @@
 
 | 子命令 | 参数 | 说明与退出码 |
 | :-- | :-- | :-- |
-| `validate` | `--root .` | 校验内容与配置；通过打印技能数与版本并返回 `0`，有 `error` 返回 `1` |
-| `build` | `--root .` `--out dist` `--platforms claude,antigravity` | 先校验后全量重建指定平台产物（先删后建防残留）；未知平台退出，成功返回 `0` |
+| `validate` | `--root .` | 校验内容与配置；通过打印技能数、版本与预算摘要（`L0 ~X tok, N skills ~Y tok, core ~Z tok`）并返回 `0`，有 `error` 返回 `1` |
+| `build` | `--root .` `--out dist` `--platforms claude,antigravity` | 先校验后全量重建指定平台产物（先删后建防残留），成功同样附带预算摘要；未知平台退出，成功返回 `0` |
 
 ## 3. 经验闭环 CLI（`ai314-lessons`）
 

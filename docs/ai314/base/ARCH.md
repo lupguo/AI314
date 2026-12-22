@@ -1,6 +1,6 @@
 # AI314 架构真相（ARCH）
 
-> 文档版本基线：AI314 v0.4.0｜描述当前真实状态。
+> 文档版本基线：AI314 v0.5.0｜描述当前真实状态。
 
 ## 1. 技术选型与工程约束
 
@@ -53,14 +53,14 @@ flowchart TD
 | 路径 | 职责 |
 | :-- | :-- |
 | `ai314.toml` | 插件元数据、唯一版本号来源、`[rule]`、`[stacks]` 与 `[[layers]]` 定义 |
-| `content/constitution/CONSTITUTION_L0.md` | L0 常驻工程底线源文件（无技能索引表） |
-| `content/workflows/` | 可自动推导工作流（`spec`、`debug`） |
-| `content/commands/` | 8 个纯显式命令（`init`、`docs`、`tasks`、`execute`、`review`、`worktree`、`retro`、`stats`） |
+| `content/constitution/CONSTITUTION_L0.md` | L0 常驻底线（英文极简 DSL，9 个 `L0#*` SSOT 锚点，无技能索引表） |
+| `content/workflows/` | 可自动推导工作流（`spec`、`debug`，短中文 `description` + 英文 DSL 正文） |
+| `content/commands/` | 8 个纯显式命令（`init`、`docs`、`tasks`、`execute`、`review`、`worktree`、`retro`、`stats`；英文 DSL 正文） |
 | `content/stacks/<name>/` | 可扩展技术栈蓝图（`BLUEPRINT.md` 及可选模板），仅打包进 `skills/init/stacks/` |
 | `build/ai314build/model.py` | 解析 `ai314.toml`、`SKILL.md` frontmatter 与栈目录，构建平台无关 `Project` 对象 |
-| `build/ai314build/validate.py` | 校验版本号、命名、描述长度、栈蓝图四章结构、行数告警与硬编码密钥正则 |
+| `build/ai314build/validate.py` | 校验版本号、命名、描述长度、栈蓝图四章结构、密钥正则，并提供 `estimate_tokens`、分级行/token 预算告警与 `budget_summary` |
 | `build/ai314build/build.py` | 渲染宪法（插入版本行）、拷贝技能/栈蓝图/经验运行时并调用平台适配器 |
-| `build/ai314build/cli.py` | `python3 -m ai314build {validate,build}` 命令行入口 |
+| `build/ai314build/cli.py` | `python3 -m ai314build {validate,build}` 入口，成功输出附带 L0/skills/core 估算 token 摘要 |
 | `platforms/claude/adapter.py` | 生成 Claude Code 插件清单、marketplace、Hooks 与注入 `disable-model-invocation` 的技能 |
 | `platforms/antigravity/adapter.py` | 生成 Antigravity 插件清单、根目录 `rules/AGENTS.md`、插件根 `hooks.json` 与技能 |
 | `platforms/claude/hooks/session-start` | Claude SessionStart 入口：后台触发 `auto-update` 并 JSON 转义注入 `rules/AGENTS.md` |
