@@ -73,3 +73,11 @@ make release NEW=0.5.0 NOTE="变更说明"   # 改版本 + CHANGELOG + check + c
 tests/e2e/verify.sh agy 0.5.0
 tests/e2e/verify.sh tclaude 0.5.0
 ```
+
+## 文档地图
+
+- [产品真相（PRODUCT.md）](docs/ai314/base/PRODUCT.md)：定位、核心功能、流程、边界与术语
+- [架构真相（ARCH.md）](docs/ai314/base/ARCH.md)：技术选型、架构图、目录职责、双平台适配与流水线
+- [接口与契约（API.md）](docs/ai314/base/API.md)：`ai314.toml`、CLI、配置、Hook I/O 与环境变量
+- `docs/ai314/specs/`：特性级设计文档（SPEC）
+- [项目经验（lessons.md）](docs/ai314/lessons.md)：沉淀的避坑经验与默认放行决策
