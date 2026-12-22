@@ -1,40 +1,15 @@
 ---
 name: init
-description: 仅当用户显式调用 /ai314:init 时使用：从 0→1 按可扩展蓝图初始化新项目骨架、安全配置与 docs/ai314/base/ 项目文档。
+description: 仅显式 /ai314:init：按栈蓝图0→1初始化项目
 ---
+# init: 0→1 Project Bootstrap
 
-# AI314 项目初始化（0→1 起手）
+GATE: Explicit `/ai314:init` only. NEVER overwrite existing code or `docs/ai314/base/` (redirect to `/ai314:docs`).
 
-仅在用户显式调用 `/ai314:init` 时执行。本命令把蓝图一次性落盘为项目专属文档，后续日常开发直接依赖 `docs/ai314/base/`，不再依赖全局栈提示词。
+FLOW:
+1. Discover: list `<skill>/stacks/*/BLUEPRINT.md` titles + `## 1.` summary (or read named stack).
+2. Confirm: `<repo_root>` (multi-repo parent -> confirm new child dir), blueprint/tweaks, 1–2 line product goal, scaffold & template copy choice.
+3. Scaffold & security: create dirs + blueprint templates; append missing `.gitignore` entries: `.env`, `.env.*`, `.ai314/`, `docs/_drafts/`; mkdir `docs/ai314/{base,specs,plans}` (no empty placeholders).
+4. Write initial `base/` (`L0#doc2080`): `PRODUCT.md` (req), `ARCH.md` (req), `API.md`/`UI.md` (if applicable).
 
-## 1. 动态发现可用蓝图
-
-列出 `<本技能目录>/stacks/` 下的所有子目录，读取每个目录下的 `BLUEPRINT.md` 标题与第 1 节摘要，向用户展示可选蓝图（用户若已指定栈名则直接读取对应蓝图）。
-
-> 扩展说明：未来新增技术栈只需在仓库 `content/stacks/<name>/` 新增 `BLUEPRINT.md` 与可选模板文件，本命令会自动发现。
-
-## 2. 对齐与确认
-
-与用户简短确认：
-- 目标目录 `<repo_root>`（若当前处于多仓父目录如 `app/`，先确认新项目子目录路径如 `app/<new-proj>`，不在非 Git 父目录根生成骨架或 `docs/ai314/`）。
-- 选用的蓝图（允许混合或微调个别依赖，如数据库选型、包管理器）。
-- 项目核心定位（1~2 句，用于生成 `PRODUCT.md`）。
-- 是否需要立即创建目录骨架及模板文件（如蓝图目录内的 `Makefile.tpl`）。
-
-若 `<repo_root>` 已有代码或已有 `docs/ai314/base/`，**绝不覆盖**，提示改用 `/ai314:docs` 盘点或增量合并。
-
-## 3. 落盘项目骨架与安全项
-
-1. 在 `<repo_root>` 下按确认结果创建初始目录结构与蓝图附属模板（存在时）。
-2. 检查并按缺失项追加 `<repo_root>/.gitignore`：`.env`、`.env.*`、`.ai314/`、`docs/_drafts/`。
-3. 创建统一文档目录：`<repo_root>/docs/ai314/base/`、`<repo_root>/docs/ai314/specs/`、`<repo_root>/docs/ai314/plans/`（不建空 Markdown 占位文件）。
-
-## 4. 生成项目初始文档 `docs/ai314/base/`
-
-根据已确认的蓝图与项目信息，落盘：
-- **`PRODUCT.md`（必选）**：项目定位、目标用户、核心功能范围与非目标。
-- **`ARCH.md`（必选）**：定下的技术栈、目录分层与依赖方向、基础设施、默认构建/lint/测试命令。
-- **`API.md`（可选）**：有对外接口/CLI/Schema 时创建接口约定与契约来源。
-- **`UI.md`（可选）**：有界面时创建 UI 框架、Design Token 与交互规范。
-
-完成后向用户汇报已创建的文件清单，以及默认验证命令（L0 §4）。
+OUT: Report created files + default verify command (`L0#verify`).
