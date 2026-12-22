@@ -27,12 +27,14 @@ def main(argv: list[str] | None = None) -> int:
     if any(i.level == "error" for i in issues):
         print(f"校验失败：{sum(i.level == 'error' for i in issues)} 个错误", file=sys.stderr)
         return 1
+    s = validate.budget_summary(project)
+    budget = f"（L0 ~{s.rule_tokens} tok, {len(project.skills)} skills ~{s.skills_tokens} tok, core ~{s.total_tokens} tok）"
     if args.command == "validate":
-        print(f"校验通过：{len(project.skills)} 个技能，版本 v{project.version}")
+        print(f"校验通过：{len(project.skills)} 个技能，版本 v{project.version}{budget}")
         return 0
 
     plats = [p for p in args.platforms.split(",") if p]
     out = (root / args.out) if not Path(args.out).is_absolute() else Path(args.out)
     build.build_all(project, out, plats)
-    print(f"构建完成：v{project.version} → {out} ({', '.join(plats)})，{len(project.skills)} 个技能")
+    print(f"构建完成：v{project.version} → {out} ({', '.join(plats)})，{len(project.skills)} 个技能{budget}")
     return 0

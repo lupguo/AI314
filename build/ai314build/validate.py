@@ -13,9 +13,58 @@ SECRET = re.compile(
     re.IGNORECASE,
 )
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 STACK_SECTIONS = ("## 1.", "## 2.", "## 3.", "## 4.")
-MAX_LINES_WARN = 220
+MAX_RULE_LINES_WARN = 35
+MAX_RULE_TOKENS_WARN = 600
+MAX_SKILL_LINES_WARN = 45
+MAX_SKILL_TOKENS_WARN = 600
+MAX_BLUEPRINT_LINES_WARN = 60
+MAX_LINES_WARN = MAX_BLUEPRINT_LINES_WARN
 TEXT_SUFFIXES = {".md", ".tpl", ".html", ".sh", ".txt", ".toml", ".json", ".yaml", ".yml", ""}
+
+
+@dataclass(frozen=True)
+class BudgetSummary:
+    rule_lines: int
+    rule_tokens: int
+    skills_lines: int
+    skills_tokens: int
+    total_lines: int
+    total_tokens: int
+
+
+def estimate_tokens(text: str) -> int:
+    cjk = len(CJK_RE.findall(text))
+    other = len(text) - cjk
+    return round(cjk * 1.1 + other * 0.28)
+
+
+def _line_count(text: str) -> int:
+    return text.count("\n") + 1
+
+
+def budget_summary(project: Project) -> BudgetSummary:
+    if project.rule_path.is_file():
+        rt = project.rule_path.read_text(encoding="utf-8")
+        r_lines, r_tok = _line_count(rt), estimate_tokens(rt)
+    else:
+        r_lines = r_tok = 0
+    s_lines = s_tok = 0
+    for s in project.skills:
+        md = s.src_dir / "SKILL.md"
+        if md.is_file():
+            st = md.read_text(encoding="utf-8")
+            s_lines += _line_count(st)
+            s_tok += estimate_tokens(st)
+    return BudgetSummary(
+        rule_lines=r_lines,
+        rule_tokens=r_tok,
+        skills_lines=s_lines,
+        skills_tokens=s_tok,
+        total_lines=r_lines + s_lines,
+        total_tokens=r_tok + s_tok,
+    )
 
 
 @dataclass(frozen=True)
@@ -54,9 +103,9 @@ def _check_stacks(project: Project, seen: dict[str, Path], err, warn) -> None:
             continue
         text = st.blueprint_path.read_text(encoding="utf-8")
         _check_sections(text, st.blueprint_path, err)
-        n = text.count("\n") + 1
-        if n > MAX_LINES_WARN:
-            warn(st.blueprint_path, f"共 {n} 行，建议控制在 {MAX_LINES_WARN} 行内")
+        n = _line_count(text)
+        if n > MAX_BLUEPRINT_LINES_WARN:
+            warn(st.blueprint_path, f"共 {n} 行，建议控制在 {MAX_BLUEPRINT_LINES_WARN} 行内")
 
 
 def validate(project: Project) -> list[Issue]:
@@ -72,6 +121,14 @@ def validate(project: Project) -> list[Issue]:
         err(project.root / "ai314.toml", f"version '{project.version}' 不是 semver (x.y.z)")
     if not project.rule_path.is_file():
         err(project.rule_path, "宪法源文件不存在")
+    else:
+        rt = project.rule_path.read_text(encoding="utf-8")
+        rn = _line_count(rt)
+        if rn > MAX_RULE_LINES_WARN:
+            warn(project.rule_path, f"共 {rn} 行，建议控制在 {MAX_RULE_LINES_WARN} 行内")
+        rtok = estimate_tokens(rt)
+        if rtok > MAX_RULE_TOKENS_WARN:
+            warn(project.rule_path, f"估算 {rtok} token，建议控制在 {MAX_RULE_TOKENS_WARN} token 内")
 
     prefixes = {l.id: l.prefix for l in project.layers}
     seen: dict[str, Path] = {}
@@ -95,9 +152,12 @@ def validate(project: Project) -> list[Issue]:
         text = md.read_text(encoding="utf-8")
         if prefix == "stack-":
             _check_sections(text, md, err)
-        n = text.count("\n") + 1
-        if n > MAX_LINES_WARN:
-            warn(md, f"共 {n} 行，建议控制在 {MAX_LINES_WARN} 行内")
+        n = _line_count(text)
+        if n > MAX_SKILL_LINES_WARN:
+            warn(md, f"共 {n} 行，建议控制在 {MAX_SKILL_LINES_WARN} 行内")
+        tok = estimate_tokens(text)
+        if tok > MAX_SKILL_TOKENS_WARN:
+            warn(md, f"估算 {tok} token，建议控制在 {MAX_SKILL_TOKENS_WARN} token 内")
 
     _check_stacks(project, seen, err, warn)
 
