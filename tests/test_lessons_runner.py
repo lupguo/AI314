@@ -28,7 +28,7 @@ class ConfigTest(unittest.TestCase):
 
     def test_defaults_when_missing(self):
         c = config.load(self.env)
-        self.assertEqual(c.lessons["mode"], "on")
+        self.assertEqual(c.lessons["mode"], "capture-only")
         self.assertIs(c.lessons["contribute"], False)
         self.assertEqual(c.lessons["upstream"], "lupguo/AI314")
         self.assertEqual(c.lessons["src"], str(self.home / ".ai314-src"))

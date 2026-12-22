@@ -1,29 +1,25 @@
 [plugin]
 name = "ai314"
 version = "0.4.0"
-description = "AI314 VibeCoding 工程规范：L0 宪法 + L1 技术栈 + L2 研发模式"
+description = "AI314 v2（Less Is More）：极薄 L0 底线 + spec/debug 工作流 + 7 显式命令 + 可扩展栈蓝图"
 author = "lupguo"
 repository = "https://github.com/lupguo/AI314"
 
 [rule]
-source = "content/L0-constitution/AGENTS.base.md"
+source = "content/constitution/CONSTITUTION_L0.md"
+
+[stacks]
+dir = "content/stacks"
+target_skill = "init"
 
 [[layers]]
-id = "L0-constitution"
-skills_dir = "content/L0-constitution/skills"
+id = "workflows"
+skills_dir = "content/workflows"
 prefix = ""
+manual_only = false
 
 [[layers]]
-id = "L1-stacks"
-skills_dir = "content/L1-stacks"
-prefix = "stack-"
-
-[[layers]]
-id = "L2-modes"
-skills_dir = "content/L2-modes"
-prefix = "mode-"
-
-[[layers]]
-id = "tools"
-skills_dir = "content/tools"
+id = "commands"
+skills_dir = "content/commands"
 prefix = ""
+manual_only = true

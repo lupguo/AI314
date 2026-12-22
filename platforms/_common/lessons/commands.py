@@ -1,12 +1,53 @@
-"""手动命令：distill（立即提炼当前项目）、contribute（立即尝试回流）、doctor（真实验证网络与 runner）。"""
+"""手动命令：digest | clear | stats | distill | contribute | doctor。"""
 from __future__ import annotations
 
+import json
 import tempfile
 from pathlib import Path
 
-from . import config, contribute, distill, inbox, netcheck, paths, runner
+from . import config, contribute, digest, distill, inbox, netcheck, paths, runner, stats
 
 DOCTOR_PROMPT = 'Reply with exactly this JSON and nothing else: {"ok":1}'
+
+
+def _digest(project: str, limit: int, as_json: bool, env) -> int:
+    root = paths.project_root(project, env)
+    if root is None:
+        print(f"not a project dir: {project}")
+        return 1
+    data = digest.collect(inbox.Project(root), limit=limit)
+    if as_json:
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+    else:
+        print(digest.format_markdown(data), end="")
+    return 0
+
+
+def _clear(project: str, count: int | None, env) -> int:
+    root = paths.project_root(project, env)
+    if root is None:
+        print(f"not a project dir: {project}")
+        return 1
+    try:
+        removed = digest.clear_inbox(inbox.Project(root), count=count)
+    except RuntimeError as e:
+        print(str(e))
+        return 1
+    print(f"cleared {removed} inbox item(s)")
+    return 0
+
+
+def _stats(project: str, days: int | None, as_json: bool, env) -> int:
+    root = paths.project_root(project, env)
+    if root is None:
+        print(f"not a project dir: {project}")
+        return 1
+    data = stats.collect(inbox.Project(root), days=days)
+    if as_json:
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+    else:
+        print(stats.format_markdown(data), end="")
+    return 0
 
 
 def _distill(project: str, env) -> int:
@@ -64,6 +105,12 @@ def doctor(env, stage: str = "distill") -> int:
 
 
 def run(args, env) -> int:
+    if args.cmd == "digest":
+        return _digest(args.project, args.limit, args.json, env)
+    if args.cmd == "clear":
+        return _clear(args.project, args.count, env)
+    if args.cmd == "stats":
+        return _stats(args.project, args.days, args.json, env)
     if args.cmd == "distill":
         return _distill(args.project, env)
     if args.cmd == "contribute":

@@ -5,7 +5,7 @@ import json
 import shutil
 from pathlib import Path
 
-from ai314build.build import copy_lessons, copy_skills
+from ai314build.build import copy_lessons, copy_skills, copy_stacks
 
 HERE = Path(__file__).resolve().parent
 COMMON = HERE.parent / "_common"
@@ -41,7 +41,8 @@ def write(project, rule_text: str, out_dir: Path) -> None:
         "Stop": [{"hooks": [{"type": "command",
                              "command": '"${CLAUDE_PLUGIN_ROOT}/hooks/ai314-lessons" capture --platform claude'}]}],
     }})
-    copy_skills(project, out_dir / "skills")
+    copy_skills(project, out_dir / "skills", inject_disable_model_invocation=True)
+    copy_stacks(project, out_dir / "skills")
     # marketplace 位于产物根，供 `plugin marketplace add <dist>` 使用
     _dump(out_dir.parent / ".claude-plugin/marketplace.json", {
         "name": project.name,

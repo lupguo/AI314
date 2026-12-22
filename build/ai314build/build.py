@@ -24,7 +24,7 @@ def render_index(project: Project) -> str:
 
 
 def render_rule(project: Project) -> str:
-    """在一级标题后插入版本行，并把索引占位符替换为技能表。"""
+    """在一级标题后插入版本行；仅当宪法含索引占位符时替换为技能表。"""
     text = project.rule_path.read_text(encoding="utf-8")
     version_line = f"> AI314 宪法版本：v{project.version}"
     m = re.match(r"(# [^\n]*\n)", text)
@@ -37,10 +37,47 @@ def render_rule(project: Project) -> str:
     return text
 
 
-def copy_skills(project: Project, dest: Path) -> None:
+def _inject_frontmatter_field(text: str, key: str, value: str) -> str:
+    """若 SKILL.md 顶部有闭合 frontmatter 且尚未含 key，则在闭合 `---` 前插入。"""
+    lines = text.splitlines(keepends=True)
+    if not lines or lines[0].strip() != "---":
+        return text
+    for i, line in enumerate(lines[1:], start=1):
+        if line.strip() == "---":
+            if any(re.match(rf"^{re.escape(key)}\s*:", l) for l in lines[1:i]):
+                return text
+            newline = "\n" if lines[0].endswith("\n") else ""
+            lines.insert(i, f"{key}: {value}{newline}")
+            return "".join(lines)
+    return text
+
+
+def copy_skills(
+    project: Project,
+    dest: Path,
+    *,
+    inject_disable_model_invocation: bool = False,
+) -> None:
     dest.mkdir(parents=True, exist_ok=True)
     for s in project.skills:
-        shutil.copytree(s.src_dir, dest / s.name, ignore=shutil.ignore_patterns(".DS_Store"))
+        target = dest / s.name
+        shutil.copytree(s.src_dir, target, ignore=shutil.ignore_patterns(".DS_Store"))
+        if inject_disable_model_invocation and s.manual_only:
+            md = target / "SKILL.md"
+            md.write_text(
+                _inject_frontmatter_field(md.read_text(encoding="utf-8"), "disable-model-invocation", "true"),
+                encoding="utf-8",
+            )
+
+
+def copy_stacks(project: Project, dest_skills_dir: Path) -> None:
+    """把栈蓝图库打包进目标技能的 stacks/ 子目录，避免作为顶层技能误触发。"""
+    if not project.stacks or not project.stacks_target_skill:
+        return
+    base = dest_skills_dir / project.stacks_target_skill / "stacks"
+    base.mkdir(parents=True, exist_ok=True)
+    for st in project.stacks:
+        shutil.copytree(st.src_dir, base / st.name, ignore=shutil.ignore_patterns(".DS_Store"))
 
 
 def copy_lessons(dest: Path) -> None:

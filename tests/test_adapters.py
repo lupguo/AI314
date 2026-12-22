@@ -18,7 +18,7 @@ class AdapterTest(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.root, ignore_errors=True)
 
-    def test_claude_layout(self):
+    def test_claude_layout_and_manual_only_frontmatter(self):
         c = self.out / "claude"
         m = json.loads((c / ".claude-plugin/plugin.json").read_text())
         self.assertEqual(m["name"], "ai314")
@@ -29,7 +29,12 @@ class AdapterTest(unittest.TestCase):
         self.assertIn("${CLAUDE_PLUGIN_ROOT}/hooks/session-start", cmd)
         self.assertTrue(os.access(c / "hooks/session-start", os.X_OK))
         self.assertIn("> AI314 宪法版本：v1.2.3", (c / "rules/AGENTS.md").read_text())
-        self.assertTrue((c / "skills/stack-go-microservice/SKILL.md").is_file())
+        init_md = (c / "skills/init/SKILL.md").read_text(encoding="utf-8")
+        spec_md = (c / "skills/spec/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("disable-model-invocation: true", init_md)
+        self.assertNotIn("disable-model-invocation", spec_md)
+        self.assertTrue((c / "skills/init/stacks/go-microservice/BLUEPRINT.md").is_file())
+        self.assertTrue((c / "skills/init/stacks/go-microservice/Makefile.tpl").is_file())
 
     def test_marketplace_points_to_claude(self):
         mp = json.loads((self.out / ".claude-plugin/marketplace.json").read_text())
@@ -37,14 +42,17 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual(mp["plugins"][0]["name"], "ai314")
         self.assertEqual(mp["plugins"][0]["source"], "./claude")
 
-    def test_agy_layout(self):
+    def test_agy_layout_without_disable_model_invocation(self):
         a = self.out / "antigravity"
         m = json.loads((a / ".antigravity-plugin/plugin.json").read_text())
         self.assertEqual((m["name"], m["version"]), ("ai314", "1.2.3"))
         self.assertEqual(m["displayName"], "AI314")
         rule = (a / "rules/AGENTS.md").read_text()
         self.assertIn("> AI314 宪法版本：v1.2.3", rule)
-        self.assertTrue((a / "skills/planning/SKILL.md").is_file())
+        self.assertNotIn("disable-model-invocation", (a / "skills/init/SKILL.md").read_text(encoding="utf-8"))
+        self.assertNotIn("disable-model-invocation", (a / "skills/spec/SKILL.md").read_text(encoding="utf-8"))
+        self.assertTrue((a / "skills/init/stacks/go-microservice/BLUEPRINT.md").is_file())
+        self.assertTrue((a / "skills/init/stacks/go-microservice/Makefile.tpl").is_file())
         hooks = json.loads((a / "hooks.json").read_text())
         self.assertIn("/plugins/ai314/hooks/auto-update", hooks["ai314"]["SessionStart"][0]["command"])
         self.assertTrue(os.access(a / "hooks/auto-update", os.X_OK))

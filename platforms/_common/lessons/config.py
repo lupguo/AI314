@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 
 from . import paths
 
-LESSONS = {"mode": "on", "contribute": False, "upstream": "lupguo/AI314", "src": "~/.ai314-src",
+LESSONS = {"mode": "capture-only", "contribute": False, "upstream": "lupguo/AI314", "src": "~/.ai314-src",
            "distill_min": 10, "contrib_min": 3}
 AGENT = {"runner": "auto", "bin": "", "model": "", "extra_args": [], "timeout": 300}
 STAGE_DEFAULTS = {"contribute": {"timeout": 900}}

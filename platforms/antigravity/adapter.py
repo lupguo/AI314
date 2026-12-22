@@ -5,7 +5,7 @@ import json
 import shutil
 from pathlib import Path
 
-from ai314build.build import copy_lessons, copy_skills
+from ai314build.build import copy_lessons, copy_skills, copy_stacks
 
 COMMON = Path(__file__).resolve().parent.parent / "_common"
 
@@ -24,7 +24,8 @@ def write(project, rule_text: str, out_dir: Path) -> None:
     }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (out_dir / "rules").mkdir()
     (out_dir / "rules/AGENTS.md").write_text(rule_text, encoding="utf-8")
-    copy_skills(project, out_dir / "skills")
+    copy_skills(project, out_dir / "skills", inject_disable_model_invocation=False)
+    copy_stacks(project, out_dir / "skills")
     (out_dir / ".gitignore").write_text(".last-check\n.installed-rev\n.update.log\n", encoding="utf-8")
     # 远程自动更新：AGY 插件 hooks.json 位于插件根，按插件名分组；命令相对插件根执行
     (out_dir / "hooks").mkdir()

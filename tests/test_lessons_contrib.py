@@ -51,8 +51,8 @@ class ContribTest(unittest.TestCase):
 
     def _seed_origin(self) -> Path:
         seed = self.t / "seed"
-        for rel in ("content/L1-stacks/stack-go-microservice/SKILL.md", "content/L0-constitution/AGENTS.base.md",
-                    "content/L0-constitution/skills/planning/SKILL.md"):
+        for rel in ("content/stacks/go-microservice/BLUEPRINT.md", "content/constitution/CONSTITUTION_L0.md",
+                    "content/workflows/spec/SKILL.md"):
             (seed / rel).parent.mkdir(parents=True, exist_ok=True)
             (seed / rel).write_text("# old\n")
         (seed / "Makefile").write_text('check:\n\t@test "$$CHECK_FAIL" != 1\n')
@@ -82,7 +82,7 @@ class ContribTest(unittest.TestCase):
         p = self.t / "gh.log"
         return p.read_text() if p.exists() else ""
 
-    def files_result(self, path="content/L1-stacks/stack-go-microservice/SKILL.md", title="吸收 3 条经验"):
+    def files_result(self, path="content/stacks/go-microservice/BLUEPRINT.md", title="吸收 3 条经验"):
         return {"files": [{"path": path, "content": "# new\n"}], "adopted": [0, 1, 2], "pending": [], "title": title}
 
     def test_contrib_disabled_by_default(self):
@@ -144,7 +144,7 @@ class ContribTest(unittest.TestCase):
         self.assertEqual(len(store.global_pending(env)["stack-go-microservice"]), 3)
 
     def test_rejects_path_escape(self):
-        self.stub_runner(self.files_result(path="content/L1-stacks/stack-go-microservice/../../../ai314.toml"))
+        self.stub_runner(self.files_result(path="content/stacks/go-microservice/../../../ai314.toml"))
         self.seed_pending()
         contribute.maybe_run(config.load(self.env), self.env)
         self.assertNotIn("pr create", self.gh_log())
@@ -157,7 +157,7 @@ class ContribTest(unittest.TestCase):
         self.assertIn("--title feat(stack-go-microservice): 沉淀分层红线 --body", self.gh_log())
 
     def test_draft_for_l0(self):
-        self.stub_runner(self.files_result(path="content/L0-constitution/AGENTS.base.md"))
+        self.stub_runner(self.files_result(path="content/constitution/CONSTITUTION_L0.md"))
         self.seed_pending(owner="L0")
         contribute.maybe_run(config.load(self.env), self.env)
         self.assertIn("--draft", self.gh_log())
@@ -171,8 +171,10 @@ class ContribTest(unittest.TestCase):
         self.assertEqual(contribute.ready(two, cfg, self.env), ["new-stack:rust-cli"])
         self.assertEqual(contribute.ready({"mode-x": [{"project": "p"}] * 2}, cfg, self.env), [])
         self.assertEqual(contribute.target("new-stack:rust-cli"),
-                         ("content/L1-stacks/stack-rust-cli/SKILL.md", "content/L1-stacks/stack-rust-cli"))
-        self.assertEqual(contribute.target("ok-defaults")[0], "content/L0-constitution/skills/planning/SKILL.md")
+                         ("content/stacks/rust-cli/BLUEPRINT.md", "content/stacks/rust-cli"))
+        self.assertEqual(contribute.target("stack-go-microservice"),
+                         ("content/stacks/go-microservice/BLUEPRINT.md", "content/stacks/go-microservice"))
+        self.assertEqual(contribute.target("ok-defaults")[0], "content/workflows/spec/SKILL.md")
 
 
 class SamplerTest(unittest.TestCase):

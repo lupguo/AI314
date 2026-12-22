@@ -1,4 +1,4 @@
-"""内容校验：结构、命名、敏感信息、版本号。"""
+"""内容校验：结构、命名、栈蓝图、敏感信息、版本号。"""
 from __future__ import annotations
 
 import re
@@ -30,6 +30,33 @@ def _rel(project: Project, p: Path) -> str:
         return str(p.relative_to(project.root))
     except ValueError:
         return str(p)
+
+
+def _check_sections(text: str, target: Path, err) -> None:
+    for sec in STACK_SECTIONS:
+        if not re.search(rf"^{re.escape(sec)}", text, re.M):
+            err(target, f"缺少标准章节 '{sec}'（技术栈/目录拓扑/编码红线/自检命令）")
+
+
+def _check_stacks(project: Project, seen: dict[str, Path], err, warn) -> None:
+    if not project.stacks:
+        return
+    if not project.stacks_target_skill or project.stacks_target_skill not in seen:
+        err(
+            project.root / "ai314.toml",
+            f"stacks.target_skill '{project.stacks_target_skill}' 不存在于已加载技能中",
+        )
+    for st in project.stacks:
+        if not NAME_RE.match(st.name) or len(st.name) > 64:
+            err(st.src_dir, f"栈目录名 '{st.name}' 必须是 ≤64 字符的小写 kebab-case")
+        if not st.blueprint_path.is_file():
+            err(st.blueprint_path, "缺少 BLUEPRINT.md")
+            continue
+        text = st.blueprint_path.read_text(encoding="utf-8")
+        _check_sections(text, st.blueprint_path, err)
+        n = text.count("\n") + 1
+        if n > MAX_LINES_WARN:
+            warn(st.blueprint_path, f"共 {n} 行，建议控制在 {MAX_LINES_WARN} 行内")
 
 
 def validate(project: Project) -> list[Issue]:
@@ -67,14 +94,19 @@ def validate(project: Project) -> list[Issue]:
         seen[s.name] = md
         text = md.read_text(encoding="utf-8")
         if prefix == "stack-":
-            for sec in STACK_SECTIONS:
-                if not re.search(rf"^{re.escape(sec)}", text, re.M):
-                    err(md, f"缺少标准章节 '{sec}'（技术栈/目录拓扑/编码红线/自检命令）")
+            _check_sections(text, md, err)
         n = text.count("\n") + 1
         if n > MAX_LINES_WARN:
             warn(md, f"共 {n} 行，建议控制在 {MAX_LINES_WARN} 行内")
 
-    for f in [project.rule_path, *(p for s in project.skills for p in s.src_dir.rglob("*") if p.is_file())]:
+    _check_stacks(project, seen, err, warn)
+
+    scan_files = [
+        project.rule_path,
+        *(p for s in project.skills for p in s.src_dir.rglob("*") if p.is_file()),
+        *(p for st in project.stacks for p in st.src_dir.rglob("*") if p.is_file()),
+    ]
+    for f in scan_files:
         if f.is_file() and f.suffix in TEXT_SUFFIXES:
             if SECRET.search(f.read_text(encoding="utf-8", errors="ignore")):
                 err(f, "检测到疑似硬编码密钥或凭证")

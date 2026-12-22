@@ -11,6 +11,7 @@ class Layer:
     id: str
     skills_dir: Path
     prefix: str
+    manual_only: bool = False
 
 
 @dataclass(frozen=True)
@@ -20,6 +21,14 @@ class Skill:
     layer_id: str
     src_dir: Path
     dir_name: str
+    manual_only: bool = False
+
+
+@dataclass(frozen=True)
+class Stack:
+    name: str
+    src_dir: Path
+    blueprint_path: Path
 
 
 @dataclass
@@ -33,6 +42,9 @@ class Project:
     rule_path: Path
     layers: list[Layer] = field(default_factory=list)
     skills: list[Skill] = field(default_factory=list)
+    stacks_dir: Path | None = None
+    stacks_target_skill: str = ""
+    stacks: list[Stack] = field(default_factory=list)
 
 
 def parse_frontmatter(text: str) -> dict[str, str]:
@@ -54,6 +66,7 @@ def load(root: Path) -> Project:
     root = Path(root).resolve()
     cfg = tomllib.loads((root / "ai314.toml").read_text(encoding="utf-8"))
     plugin = cfg["plugin"]
+    stacks_cfg = cfg.get("stacks") or {}
     proj = Project(
         root=root,
         name=plugin["name"],
@@ -62,9 +75,16 @@ def load(root: Path) -> Project:
         author=plugin.get("author", ""),
         repository=plugin.get("repository", ""),
         rule_path=root / cfg["rule"]["source"],
+        stacks_dir=(root / stacks_cfg["dir"]) if stacks_cfg.get("dir") else None,
+        stacks_target_skill=stacks_cfg.get("target_skill", ""),
     )
     for raw in cfg.get("layers", []):
-        layer = Layer(raw["id"], root / raw["skills_dir"], raw.get("prefix", ""))
+        layer = Layer(
+            raw["id"],
+            root / raw["skills_dir"],
+            raw.get("prefix", ""),
+            bool(raw.get("manual_only", False)),
+        )
         proj.layers.append(layer)
         if not layer.skills_dir.is_dir():
             continue
@@ -77,6 +97,11 @@ def load(root: Path) -> Project:
                     layer_id=layer.id,
                     src_dir=skill_md.parent,
                     dir_name=skill_md.parent.name,
+                    manual_only=layer.manual_only,
                 )
             )
+    if proj.stacks_dir and proj.stacks_dir.is_dir():
+        for entry in sorted(proj.stacks_dir.iterdir()):
+            if entry.is_dir() and not entry.name.startswith("."):
+                proj.stacks.append(Stack(entry.name, entry, entry / "BLUEPRINT.md"))
     return proj

@@ -1,4 +1,7 @@
 dist/
 .DS_Store
 __pycache__/
+.ai314/
+.claude/
+.worktrees/
 .superpowers/

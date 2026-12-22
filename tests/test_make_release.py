@@ -37,9 +37,9 @@ class MakeReleaseTest(unittest.TestCase):
 
     def test_rollback_when_changelog_untracked(self):
         # 制造 check 失败：放入一个名字与目录不一致的技能
-        bad = self.repo / "content/L1-stacks/stack-bad"
-        bad.mkdir()
-        (bad / "SKILL.md").write_text("---\nname: stack-other\ndescription: 当开发某种服务时加载此技能。\n---\n## 1.\n## 2.\n## 3.\n## 4.\n")
+        bad = self.repo / "content/commands/cmd-bad"
+        bad.mkdir(parents=True)
+        (bad / "SKILL.md").write_text("---\nname: cmd-other\ndescription: 当执行某种命令时加载此技能。\n---\n正文\n")
         subprocess.run([*GITC, "add", "-A"], cwd=self.repo, check=True)
         subprocess.run([*GITC, "commit", "-qm", "bad"], cwd=self.repo, check=True)
         r = self.make_release("9.9.9")
