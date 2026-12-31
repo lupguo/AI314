@@ -10,3 +10,4 @@
   - `content/principles/`：跨项目按需加载的场景原则技能库（`principle-<name>/SKILL.md`，对标 `pstack` 规范，`README.md` 被构建器忽略；整层设 `manual_only = true`、`index_in_rule = true`，新增目录自动纳入 `skills/` 与规则索引）。
 - **命名与安全**：技能与原则均满足 `name == 目录名`；原则必须以 `principle-` 开头；源码 `SKILL.md` 严禁手写 `disable-model-invocation`；禁止任何硬编码密钥。
 - **版本、插件同步与提交**：版本号只在 `ai314.toml`；提交功能改动前必须 `make check` 全绿，使用 Conventional Commits 逐文件 `git add`（禁 `-A`/`.` 与 `push`）。**每次 AI314 仓库更新并提交完成后，必须执行 `make release-install NOTE='...'`**（默认递增小版本号 `patch`，跑全量门禁、提交 + tag 并同步安装刷新本机 `tclaude` 与 `agy` 插件）。
+- 软件目标：构建一套低摩擦、高质量、可扩展、可沉淀的 AI 驱动软件工程流程。人只负责意图对齐与最终签字，Agent 负责拆解、执行、自证与原则沉淀。
