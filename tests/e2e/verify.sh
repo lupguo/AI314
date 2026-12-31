@@ -29,11 +29,11 @@ SKILLS_LINE="$(grep '^SKILLS=' <<<"$OUT" || true)"
 case "$AGENT" in
   agy)
     missing=""
-    for s in spec ship verify principle-backend-api principle-frontend-ui principle-security principle-testing-ucase; do
+    for s in spec ship verify principle-architecture-design principle-automation-ops principle-backend-api principle-debugging-evidence principle-frontend-ui principle-security principle-testing-ucase; do
       grep -Fq "$s" <<<"$SKILLS_LINE" || missing="${missing} ${s}"
     done
     if [[ -z "$missing" ]]; then
-      echo "✅ agy 技能 spec/ship/verify 及全部 4 条 principle-* 均可见"
+      echo "✅ agy 技能 spec/ship/verify 及全部 7 条 principle-* 均可见"
     else
       echo "❌ agy 技能未齐备（缺失:${missing}）: $SKILLS_LINE"; fail=1
     fi

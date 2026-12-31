@@ -46,7 +46,7 @@
 ```bash
 make validate                          # 结构、frontmatter、禁用字段与密钥扫描校验
 make test                              # 运行 unittest 单测
-make build                             # 构建至 packaging/dist/（claude 与 antigravity，各 9 skills）
+make build                             # 构建至 packaging/dist/（claude 与 antigravity，各 12 skills）
 make check                             # validate + test + 双端 plugin validate
 make install                           # 安装到本机 tclaude 与 agy（自动重绑旧 marketplace 路径）
 make eval-claude                       # 按 docs/ucases/core_uc.md 触发域运行 tclaude 行为级 Eval（支持 CASE=）

@@ -10,8 +10,11 @@ from packaging import builder, model
 
 EXPECTED_CORE_SKILLS = {"spec", "verify", "ship", "init", "docs-maintain"}
 EXPECTED_PRINCIPLE_SKILLS = {
-    "principle-frontend-ui",
+    "principle-architecture-design",
+    "principle-automation-ops",
     "principle-backend-api",
+    "principle-debugging-evidence",
+    "principle-frontend-ui",
     "principle-security",
     "principle-testing-ucase",
 }
