@@ -38,6 +38,7 @@ make check                             # validate + test + 双端 plugin validat
 make install                           # 安装到本机 tclaude 与 agy（自动重绑旧 marketplace 路径）
 make eval-claude                       # 按 docs/ucases/core_uc.md 触发域运行 tclaude 行为级 Eval（支持 CASE=）
 make eval-agy                          # 按 docs/ucases/core_uc.md 触发域运行 agy 行为级 Eval（支持 CASE= 与 AGY_ENV=）
+make eval-ab AGENT=tclaude BASE=HEAD TAG=spec  # 改动前后 A/B 隔离对照评测（支持 BASE=bare、TAG=、RUNS=、JUDGE=1、MODEL=）
 make release NOTE='变更说明'            # 默认递增小版本号（patch），亦支持 NEW=minor|major|x.y.z
 make release-install NOTE='变更说明'    # 发版 + 复用 check 产物直接刷新本机 tclaude 与 agy 插件
 ```

@@ -14,11 +14,17 @@ VERSION := $(shell sed -n 's/^version *= *"\(.*\)"/\1/p' ai314.toml | head -1)
 
 NEW ?= patch
 CASE ?= all
+AGENT ?= tclaude
+BASE ?= HEAD
+TAG ?= all
+RUNS ?= 1
+JUDGE ?= 0
+MODEL ?=
 
-.PHONY: help build validate test check verify-dist install install-claude install-agy _install _install-claude _install-agy uninstall release release-install clean eval-claude eval-agy
+.PHONY: help build validate test check verify-dist install install-claude install-agy _install _install-claude _install-agy uninstall release release-install clean eval-claude eval-agy eval-ab
 
 help:
-	@echo "make build | check | install | install-claude | install-agy | eval-claude | eval-agy | release NOTE='...' [NEW=patch|minor|major|x.y.z] | release-install NOTE='...' | clean"
+	@echo "make build | check | install | install-claude | install-agy | eval-claude | eval-agy | eval-ab | release NOTE='...' [NEW=patch|minor|major|x.y.z] | release-install NOTE='...' | clean"
 
 validate:
 	@$(BUILD) validate
@@ -108,6 +114,13 @@ eval-claude:
 
 eval-agy:
 	@AGY_BIN="$(AGY_BIN)" AGY_ENV="$(AGY_ENV)" ./tests/e2e/eval_behavior.sh agy $(CASE)
+
+eval-ab:
+	@test "$(JUDGE)" = "0" -o "$(JUDGE)" = "1" || { echo "JUDGE 仅支持 0 或 1，当前值: $(JUDGE)" >&2; exit 2; }
+	@JUDGE_FLAG=""; if [ "$(JUDGE)" = "1" ]; then JUDGE_FLAG="--judge"; fi; \
+	MODEL_FLAG=""; if [ -n "$(MODEL)" ]; then MODEL_FLAG="--model"; fi; \
+	CLAUDE_BIN="$(CLAUDE_BIN)" AGY_BIN="$(AGY_BIN)" AGY_ENV="$(AGY_ENV)" \
+	  $(PY) tests/e2e/ab_eval.py --agent "$(AGENT)" --base "$(BASE)" --tag "$(TAG)" --runs "$(RUNS)" $$JUDGE_FLAG $$MODEL_FLAG $(if $(MODEL),"$(MODEL)",)
 
 clean:
 	rm -rf $(DIST)
