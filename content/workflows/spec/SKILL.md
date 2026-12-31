@@ -18,6 +18,6 @@ FLOW:
 2. Decisions (`L0#think`): 1 round, 1–3 irreversible choices (rec first + tradeoffs + impact); default reversible. L: max 1 follow-up if new branch opens. Auto-trigger adds 1-line opt-out.
 3. Complex UI/flow: Mermaid or HTML draft in `.ai314/drafts/` or `docs/_drafts/` (gitignored); confirm first.
 4. Write `<repo_root>/docs/ai314/specs/YYYY-MM-DD-<slug>.md` (`L0#doc2080`): meta (`Date`,`Status`,`Scale: M|L`, repos) + Goal/Non/Anti, Decisions/Defaults, Arch/Contract Impact, DoD.
-5. L Builder Check (skip S/M): fresh subagent, NO chat (SPEC+`base/`, read-only path checks); audit executability, boundaries, reality, DoD (`L0#review-gate`; flag gaps).
+5. L Builder Check (skip S/M): fresh subagent at `Tier: high` (`~/.ai314/config.toml` `[models.<platform>].high`, else platform strong alias), NO chat (SPEC+`base/`, read-only path checks); audit executability, boundaries, reality, DoD (`L0#review-gate`; flag gaps).
 
 OUT: SPEC path + summary + findings/pending choices. Await explicit approval.

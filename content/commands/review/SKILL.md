@@ -13,6 +13,6 @@ MODE A — Code Diff / PR:
 - Apply `L0#review-gate`. If clean, state "no issues found" + verified lint/test summary.
 
 MODE B — SPEC / RFC / Prompt (Builder Check):
-- If written in current session, spawn fresh context-free subagent (NO chat history; doc + `base/` only; targeted read-only path checks, no full-repo scan).
+- If written in current session, spawn fresh context-free subagent at `Tier: high` (`~/.ai314/config.toml` `[models.<platform>].high`, else platform strong alias; NO chat history; doc + `base/` only; targeted read-only path checks, no full-repo scan).
 - Audit 4 items: (1) executability & hidden assumptions, (2) boundaries/failures/consistency, (3) code reality match, (4) objective DoD.
 - Use Mode A table & `L0#review-gate`; flag unaligned business gaps as user decisions (never decide for user).

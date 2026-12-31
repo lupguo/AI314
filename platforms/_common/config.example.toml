@@ -25,3 +25,11 @@ http_proxy = "http://127.0.0.1:8118"
 all_proxy = ""
 no_proxy = ""
 probe_url = ""              # 留空按 runner 取默认预检地址
+
+[models.antigravity]        # Subagent 能力档位映射（可选；缺省回退平台抽象档位）
+mid = "Gemini Helium (High)"
+high = "Orchestrator (Neon)"
+
+[models.claude]
+mid = "sonnet"
+high = "opus"

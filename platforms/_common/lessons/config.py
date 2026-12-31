@@ -12,6 +12,8 @@ LESSONS = {"mode": "capture-only", "contribute": False, "upstream": "lupguo/AI31
 AGENT = {"runner": "auto", "bin": "", "model": "", "extra_args": [], "timeout": 300}
 STAGE_DEFAULTS = {"contribute": {"timeout": 900}}
 NETWORK = {"https_proxy": "", "http_proxy": "", "all_proxy": "", "no_proxy": "", "probe_url": ""}
+MODEL_TIERS = {"mid": "", "high": ""}
+MODEL_PLATFORMS = ("antigravity", "claude")
 STAGES = ("distill", "contribute")
 
 
@@ -22,11 +24,15 @@ class Config:
     agent_stages: dict
     network: dict
     warnings: list = field(default_factory=list)
+    models: dict = field(default_factory=dict)
 
     def agent_for(self, stage: str) -> dict:
         merged = dict(self.agent)
         merged.update(self.agent_stages.get(stage, {}))
         return merged
+
+    def models_for(self, platform: str) -> dict:
+        return dict(self.models.get(platform, MODEL_TIERS))
 
 
 def _pick(section: dict, defaults: dict, name: str, warnings: list) -> dict:
@@ -67,9 +73,29 @@ def load(env=os.environ) -> Config:
         merged.update({k: v for k, v in picked.items() if v is not None})
         stages[st] = merged
     network = _pick(raw.get("network", {}), NETWORK, "network", warnings)
+    models = {plat: dict(MODEL_TIERS) for plat in MODEL_PLATFORMS}
+    models_raw = raw.get("models", {})
+    if not isinstance(models_raw, dict):
+        warnings.append("config.toml: 忽略无效配置 [models]")
+    else:
+        for k, v in models_raw.items():
+            if k not in MODEL_PLATFORMS:
+                warnings.append(f"config.toml: 忽略未知键 [models].{k}")
+            elif not isinstance(v, dict):
+                warnings.append(f"config.toml: 忽略无效配置 [models.{k}]")
+            else:
+                picked = _pick(v, MODEL_TIERS, f"models.{k}", warnings)
+                for mk, mv in v.items():
+                    if mk not in MODEL_TIERS and isinstance(mv, dict):
+                        warnings.append(f"config.toml: 忽略未知键 [models.{k}].{mk}")
+                for tier in MODEL_TIERS:
+                    if not isinstance(picked[tier], str):
+                        warnings.append(f"config.toml: 忽略无效配置 [models.{k}].{tier}")
+                        picked[tier] = ""
+                models[k] = picked
     lessons["src"] = _expand(lessons["src"], env)
     if env.get("AI314_LESSONS"):
         lessons["mode"] = env["AI314_LESSONS"]
     if env.get("AI314_CONTRIBUTE"):
         lessons["contribute"] = env["AI314_CONTRIBUTE"].lower() in ("on", "1", "true", "yes")
-    return Config(lessons, agent, stages, network, warnings)
+    return Config(lessons, agent, stages, network, warnings, models=models)

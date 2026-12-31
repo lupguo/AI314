@@ -12,7 +12,7 @@ OUT (`<repo_root>/docs/ai314/plans/YYYY-MM-DD-<slug>.md`):
 1. Meta: `Goal`, `Spec`, `Repos` (cross-repo: primary + children), `Global Constraints`, `Execution Mode` (main-session | Wave subagents + 1-line reason).
 2. File Map: `Create`/`Modify`/`Test` paths + responsibility (tag repo if cross-repo).
 3. `Review Focus`: 3–5 likely failure modes wired to owning Task tests.
-4. Waves (`Wave 1, 2...`): dependencies; each Task has `Files`, `Interfaces` (`Consumes`/`Produces`), `Steps` (TDD), `DoD` (`L0#verify`), `Review: none|subagent` (subagent only for high-risk core/contract/concurrency/sec).
+4. Waves (`Wave 1, 2...`): dependencies; each Task has `Files`, `Interfaces` (`Consumes`/`Produces`), `Steps` (TDD), `DoD` (`L0#verify`), `Tier: mid|high` (default `mid`; `high` only for core/arch/concurrency/sec/cross-module integration), `Review: none|subagent` (subagent only for `high` risk).
 5. Closing Wave: `Overall Review: main-session|independent-agent`, `Demand Regression: targeted-only|add-e2e-regression`, `base/` sync (`L0#doc2080`), `L0#commit`.
 
 Present plan for user confirmation before `/ai314:execute`.
