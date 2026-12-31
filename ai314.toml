@@ -1,6 +1,6 @@
 [plugin]
 name = "ai314"
-version = "0.6.3"
+version = "0.6.4"
 description = "AI314 v3（Less Is More）：极薄中文 L0 + principle-* 场景原则技能库 + spec/ship 自动 verify 闭环 + init/docs-maintain"
 author = "lupguo"
 repository = "https://github.com/lupguo/AI314"
