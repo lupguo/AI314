@@ -11,7 +11,7 @@ description: 仅显式 /ai314:docs-maintain：同步校准 docs/base/ 真源文�
    - `docs/base/ARCH.md`：模块图、分层红线、外部边界契约、`Feature Map`；
    - `docs/base/UI.md`（仅含 UI 项目）：Design Token、布局密度、组件与图标基线；
    - `docs/base/CICD.md`：启动/验活命令、端口、构建/部署流程、`pre-pr` 门禁、测试环境与测试账号（**强制核查：仅账号名 + 环境变量名，严禁明文密码/密钥**）；
-   - `docs/base/UserCases/{smoke.md, core_ucase.md}`：冒烟与按模块沉淀的核心特性用例（若发现过期或已删除功能的用例，标记清理）。
+   - `docs/ucases/{smoke_uc.md, core_uc.md}`：快速冒烟与按模块/触发域的核心用例（若发现过期或已删除功能的用例，标记清理）。
 3. 落盘前向用户列出改动摘要（或有大面积删除/改写时先展示 Diff 确认）。
 
 ## 模式 B — `promote`（`/ai314:docs-maintain promote`）

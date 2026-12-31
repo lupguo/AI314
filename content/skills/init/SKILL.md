@@ -22,7 +22,7 @@ description: 仅显式 /ai314:init：0→1 初始化新项目的 AGENTS.md、Mak
    - 本地启动/验活命令（如 `make dev`）、端口、健康检查路径；
    - 构建/发布/部署流程、本地 `pre-pr` 门禁命令（如 `make check`）与项目级本地静态检查约定；
    - **测试环境与测试账号安全规范**：仅允许记录测试环境地址、非敏感账号名、登录方式、以及密码/Token 对应的**环境变量名**（从 gitignored 的 `.env*` 读取），**严禁写入明文密码、真实生产账号或 API Token**。
-7. **`docs/base/UserCases/smoke.md` 与 `docs/base/UserCases/core_ucase.md`**（控制面 3b：高频回归）：预置清晰的表格骨架（用例 ID / 场景 / 触发步骤或命令 / 预期结果），供后续 `ship` 自动 `verify` 跑通并持续沉淀。
+7. **`docs/ucases/smoke_uc.md` 与 `docs/ucases/core_uc.md`**（控制面 3b：高频回归）：`smoke_uc.md` 预置快速冒烟骨架（硬目标 ≤30s，每次收口必跑），`core_uc.md` 预置按模块/触发域的核心与重型用例骨架（用例 ID / 触发域 / 执行步骤或命令 / 预期结果），供后续 `verify` 跑通并持续沉淀。
 
 ## 3. 完成校验
 - 确认无硬编码密钥、无明文密码、无多余隐藏状态目录。

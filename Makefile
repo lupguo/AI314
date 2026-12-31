@@ -15,7 +15,7 @@ VERSION := $(shell sed -n 's/^version *= *"\(.*\)"/\1/p' ai314.toml | head -1)
 NEW ?= patch
 CASE ?= all
 
-.PHONY: help build validate test check verify-dist install install-claude install-agy uninstall release release-install clean eval-claude eval-agy
+.PHONY: help build validate test check verify-dist install install-claude install-agy _install _install-claude _install-agy uninstall release release-install clean eval-claude eval-agy
 
 help:
 	@echo "make build | check | install | install-claude | install-agy | eval-claude | eval-agy | release NOTE='...' [NEW=patch|minor|major|x.y.z] | release-install NOTE='...' | clean"
@@ -38,7 +38,8 @@ check: validate test verify-dist
 	@echo "✅ check 通过 (v$(VERSION))"
 
 # CC 系客户端：目录型 marketplace 原地加载 packaging/dist/claude；若旧绑定指向其他路径则先卸载重绑
-install-claude: validate test build
+# 内部安装目标（假定已完成 validate/test/build，供 install 与 release-install 复用，避免重复跑校验构建）
+_install-claude:
 	@DIST_ABS="$(abspath $(DIST))"; \
 	MP_OUT="$$( $(CLAUDE_BIN) plugin marketplace list 2>/dev/null || true )"; \
 	if printf '%s\n' "$$MP_OUT" | grep -q "$(NAME)"; then \
@@ -61,12 +62,21 @@ install-claude: validate test build
 	@echo "✅ $(CLAUDE_BIN) 已安装 $(NAME) v$(VERSION)（新会话生效）"
 
 # AGY 无 update 命令：卸载后重装
-install-agy: validate test build
+_install-agy:
 	@$(AGY) plugin uninstall $(NAME) >/dev/null 2>&1 || true
 	@$(AGY) plugin install "$(abspath $(DIST))/antigravity"
 	@echo "✅ $(AGY_BIN) 已安装 $(NAME) v$(VERSION)"
 
-install: install-claude install-agy
+_install: _install-claude _install-agy
+
+install-claude: validate test build
+	@$(MAKE) --no-print-directory _install-claude
+
+install-agy: validate test build
+	@$(MAKE) --no-print-directory _install-agy
+
+install: validate test build
+	@$(MAKE) --no-print-directory _install
 
 uninstall:
 	-@$(CLAUDE_BIN) plugin uninstall $(NAME)@$(NAME)
@@ -89,9 +99,9 @@ release:
 	git add ai314.toml CHANGELOG.md && git commit -qm "chore(release): v$$TARGET_VER" && git tag "v$$TARGET_VER" && \
 	echo "✅ 已发布 v$$TARGET_VER（commit + tag）。运行 make install 让本机两端加载新版本"
 
-# 发布并同步安装本机双端：必须经子 make 调用 install，避开 := 缓存旧 $(VERSION)
+# 发布并同步安装本机双端：经子 make 调用 _install 重读新 $(VERSION) 并复用 release 已通过的 check/build 产物
 release-install: release
-	@$(MAKE) --no-print-directory install || { echo "⚠️ release commit/tag 已完成，请单独重跑 make install"; exit 1; }
+	@$(MAKE) --no-print-directory _install || { echo "⚠️ release commit/tag 已完成，请单独重跑 make install"; exit 1; }
 
 eval-claude:
 	@CLAUDE_BIN="$(CLAUDE_BIN)" ./tests/e2e/eval_behavior.sh tclaude $(CASE)

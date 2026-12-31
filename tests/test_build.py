@@ -55,7 +55,10 @@ class BuildTest(unittest.TestCase):
 
     def test_repo_content_hygiene_and_legacy_dirs_removed(self):
         content_dir = ROOT / "content"
-        forbidden = ("docs/ai314/base", "subagent-models", "[models.", ".ai314/", "VERIFY.md")
+        forbidden = (
+            "docs/ai314/base", "subagent-models", "[models.", ".ai314/", "VERIFY.md",
+            "docs/base/UserCases", "core_ucase", "unslop", "外科手术", "精简正交",
+        )
         for f in content_dir.rglob("*"):
             if f.is_file() and f.suffix in {".md", ".toml", ".sh", ".py"}:
                 text = f.read_text(encoding="utf-8")
@@ -65,12 +68,15 @@ class BuildTest(unittest.TestCase):
         self.assertNotIn("make dev", l0)
         self.assertTrue(l0.startswith("# AI314 工程原则"))
         self.assertIn("## 0. 语言约束（最高优先级）", l0)
+        self.assertLessEqual(len(l0.splitlines()), 28)
 
         for legacy in (
             "build", "platforms", "scripts", "backup", "dist", ".github/workflows/release.yml",
-            "content/workflows", "content/commands",
+            "content/workflows", "content/commands", "docs/base/UserCases",
         ):
             self.assertFalse((ROOT / legacy).exists(), f"遗留路径应已删除: {legacy}")
+        self.assertTrue((ROOT / "docs/ucases/smoke_uc.md").is_file())
+        self.assertTrue((ROOT / "docs/ucases/core_uc.md").is_file())
         self.assertFalse((content_dir / "stacks").exists())
         scattered = [
             p.name for p in (content_dir / "principles").iterdir()
