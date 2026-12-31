@@ -1,9 +1,9 @@
 import shutil
 import unittest
 
-from helpers import ROOT, blueprint_md, make_tree, principle_md, skill_md
+from helpers import ROOT, make_tree, principle_md, skill_md
 
-from ai314build import model, validate
+from packaging import model, validate
 
 
 def issues(root):
@@ -91,17 +91,6 @@ class ValidateTest(unittest.TestCase):
         (self.root / "content/constitution/CONSTITUTION_L0.md").write_text(long_rule, encoding="utf-8")
         (self.root / "content/workflows/spec/SKILL.md").write_text(long_skill, encoding="utf-8")
         self.assertEqual(issues(self.root), [])
-
-    def test_optional_stacks_validation(self):
-        sroot = make_tree(with_stacks=True)
-        try:
-            self.assertEqual(issues(sroot), [])
-            bad = sroot / "content/stacks/thin"
-            bad.mkdir()
-            (bad / "BLUEPRINT.md").write_text(blueprint_md("thin", "missing\n"), encoding="utf-8")
-            self.assertTrue(any("## 1." in i.msg for i in errors(sroot)))
-        finally:
-            shutil.rmtree(sroot, ignore_errors=True)
 
 
 if __name__ == "__main__":

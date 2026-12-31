@@ -5,10 +5,9 @@ import json
 import shutil
 from pathlib import Path
 
-from ai314build.build import append_principles_index, copy_principles, copy_skills, copy_stacks
+from packaging.builder import append_principles_index, copy_principles, copy_skills
 
 HERE = Path(__file__).resolve().parent
-COMMON = HERE.parent / "_common"
 
 
 def _dump(path: Path, data: dict) -> None:
@@ -31,7 +30,6 @@ def write(project, rule_text: str, out_dir: Path) -> None:
     hooks = out_dir / "hooks"
     hooks.mkdir()
     shutil.copy2(HERE / "hooks/session-start", hooks / "session-start")
-    shutil.copy2(COMMON / "auto-update", hooks / "auto-update")
     _dump(hooks / "hooks.json", {"hooks": {
         "SessionStart": [{
             "matcher": "startup|clear|compact",
@@ -40,8 +38,7 @@ def write(project, rule_text: str, out_dir: Path) -> None:
     }})
     copy_principles(project, out_dir / "principles")
     copy_skills(project, out_dir / "skills", inject_disable_model_invocation=True)
-    copy_stacks(project, out_dir / "skills")
-    # marketplace 位于产物根，供 `plugin marketplace add <dist>` 使用
+    # marketplace 位于产物根，供 `plugin marketplace add <packaging/dist>` 使用
     _dump(out_dir.parent / ".claude-plugin/marketplace.json", {
         "name": project.name,
         "owner": {"name": project.author},

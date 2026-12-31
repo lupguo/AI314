@@ -1,4 +1,4 @@
-"""内容校验：结构、命名、场景原则、栈蓝图、敏感信息、版本号（不设行数/Token 预算卡控）。"""
+"""结构、命名、frontmatter 与密钥扫描校验。"""
 from __future__ import annotations
 
 import re
@@ -13,7 +13,6 @@ SECRET = re.compile(
     re.IGNORECASE,
 )
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
-STACK_SECTIONS = ("## 1.", "## 2.", "## 3.", "## 4.")
 TEXT_SUFFIXES = {".md", ".tpl", ".html", ".sh", ".txt", ".toml", ".json", ".yaml", ".yml", ".py", ".js", ""}
 
 
@@ -31,12 +30,6 @@ def _rel(project: Project, p: Path) -> str:
         return str(p)
 
 
-def _check_sections(text: str, target: Path, err) -> None:
-    for sec in STACK_SECTIONS:
-        if not re.search(rf"^{re.escape(sec)}", text, re.M):
-            err(target, f"缺少标准章节 '{sec}'（技术栈/目录拓扑/编码红线/自检命令）")
-
-
 def _check_principles(project: Project, err) -> None:
     seen: dict[str, Path] = {}
     for p in project.principles:
@@ -52,24 +45,6 @@ def _check_principles(project: Project, err) -> None:
         if p.scenario in seen:
             err(p.src_path, f"场景名 '{p.scenario}' 与 {_rel(project, seen[p.scenario])} 重复")
         seen[p.scenario] = p.src_path
-
-
-def _check_stacks(project: Project, seen: dict[str, Path], err) -> None:
-    if not project.stacks:
-        return
-    if not project.stacks_target_skill or project.stacks_target_skill not in seen:
-        err(
-            project.root / "ai314.toml",
-            f"stacks.target_skill '{project.stacks_target_skill}' 不存在于已加载技能中",
-        )
-    for st in project.stacks:
-        if not NAME_RE.match(st.name) or len(st.name) > 64:
-            err(st.src_dir, f"栈目录名 '{st.name}' 必须是 ≤64 字符的小写 kebab-case")
-        if not st.blueprint_path.is_file():
-            err(st.blueprint_path, "缺少 BLUEPRINT.md")
-            continue
-        text = st.blueprint_path.read_text(encoding="utf-8")
-        _check_sections(text, st.blueprint_path, err)
 
 
 def validate(project: Project) -> list[Issue]:
@@ -102,16 +77,12 @@ def validate(project: Project) -> list[Issue]:
         if s.name in seen:
             err(md, f"技能名 '{s.name}' 与 {_rel(project, seen[s.name])} 重复")
         seen[s.name] = md
-        if prefix == "stack-":
-            _check_sections(md.read_text(encoding="utf-8"), md, err)
 
     _check_principles(project, err)
-    _check_stacks(project, seen, err)
 
     scan_files: list[Path] = [
         project.rule_path,
         *(p for s in project.skills for p in s.src_dir.rglob("*") if p.is_file()),
-        *(p for st in project.stacks for p in st.src_dir.rglob("*") if p.is_file()),
     ]
     if project.principles_dir and project.principles_dir.is_dir():
         scan_files.extend(p for p in project.principles_dir.rglob("*") if p.is_file())

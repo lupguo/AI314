@@ -33,8 +33,8 @@
 ```bash
 make validate      # 结构、frontmatter 与密钥扫描校验
 make test          # 运行 unittest 单测
-make build         # 构建 dist/claude 与 dist/antigravity
+make build         # 构建至 packaging/dist/（claude 与 antigravity）
 make check         # validate + test + 双端 plugin validate
-make install       # 安装到本机 tclaude 与 agy
+make install       # 安装到本机 tclaude 与 agy（自动重绑旧 marketplace 路径）
 make release NEW=x.y.z NOTE='变更说明'
 ```

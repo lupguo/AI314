@@ -1,4 +1,4 @@
-"""构建编排：渲染宪法与场景原则索引，并调用各平台适配器。"""
+"""构建编排：渲染宪法与场景原则索引，自动发现并调用各平台适配器。"""
 from __future__ import annotations
 
 import importlib
@@ -9,9 +9,25 @@ from pathlib import Path
 from .model import Project
 
 INDEX_MARK = "<!-- AI314:SKILL-INDEX -->"
-# dist 分支即 ~/.ai314 的内容：老用户残留的 config.toml/data/ 必须忽略以保持工作区干净（auto-update 依赖）
-DIST_GITIGNORE = "config.toml\ndata/\n"
-PLATFORMS = ("claude", "antigravity")
+PLATFORMS_DIR = Path(__file__).resolve().parent / "platforms"
+
+
+def discover_platforms() -> tuple[str, ...]:
+    """扫描 packaging/platforms/ 下含 adapter.py 的子目录并返回有序平台名。"""
+    if not PLATFORMS_DIR.is_dir():
+        return ()
+    return tuple(
+        sorted(
+            entry.name
+            for entry in PLATFORMS_DIR.iterdir()
+            if entry.is_dir()
+            and not entry.name.startswith(("_", "."))
+            and (entry / "adapter.py").is_file()
+        )
+    )
+
+
+PLATFORMS = discover_platforms()
 
 
 def render_index(project: Project) -> str:
@@ -103,28 +119,19 @@ def copy_principles(project: Project, dest: Path) -> None:
         shutil.copy2(p.src_path, dest / p.src_path.name)
 
 
-def copy_stacks(project: Project, dest_skills_dir: Path) -> None:
-    """把栈蓝图库打包进目标技能的 stacks/ 子目录，避免作为顶层技能误触发。"""
-    if not project.stacks or not project.stacks_target_skill:
-        return
-    base = dest_skills_dir / project.stacks_target_skill / "stacks"
-    base.mkdir(parents=True, exist_ok=True)
-    for st in project.stacks:
-        shutil.copytree(st.src_dir, base / st.name, ignore=shutil.ignore_patterns(".DS_Store"))
-
-
-def build_all(project: Project, out: Path, platforms: list[str]) -> None:
-    unknown = [p for p in platforms if p not in PLATFORMS]
+def build_all(project: Project, out: Path, platforms: list[str] | None = None) -> None:
+    available = discover_platforms()
+    plats = list(available) if platforms is None else platforms
+    unknown = [p for p in plats if p not in available]
     if unknown:
-        raise SystemExit(f"未知平台: {unknown}，可选 {list(PLATFORMS)}")
+        raise SystemExit(f"未知平台: {unknown}，可选 {list(available)}")
     rule_text = render_rule(project)
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    (out / ".gitignore").write_text(DIST_GITIGNORE, encoding="utf-8")
-    for plat in platforms:
+    for plat in plats:
         target = out / plat
         if target.exists():
             shutil.rmtree(target)  # 每次全量重建，避免残留已删除技能
         target.mkdir(parents=True)
-        adapter = importlib.import_module(f"platforms.{plat}.adapter")
+        adapter = importlib.import_module(f"packaging.platforms.{plat}.adapter")
         adapter.write(project, rule_text, target)

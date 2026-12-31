@@ -1,12 +1,10 @@
-#!/usr/bin/env python3
 """版本发布：更新 ai314.toml 版本与 CHANGELOG.md。
 
-用法：python3 scripts/release.py <x.y.z> "<变更说明>" [--root .]
+用法：python3 -m packaging release <x.y.z> "<变更说明>" [--root .]
 git 提交与打 tag 由 Makefile 的 release 目标在 `make check` 通过后完成。
 """
 from __future__ import annotations
 
-import argparse
 import datetime as _dt
 import re
 import tomllib
@@ -48,17 +46,3 @@ def bump(root: Path, version: str, note: str, today: str | None = None) -> None:
 
     toml_path.write_text(new_toml, encoding="utf-8")
     log_path.write_text(new_log, encoding="utf-8")
-
-
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("version")
-    ap.add_argument("note")
-    ap.add_argument("--root", default=".")
-    a = ap.parse_args()
-    bump(Path(a.root), a.version, a.note)
-    print(f"已更新到 v{a.version}")
-
-
-if __name__ == "__main__":
-    main()

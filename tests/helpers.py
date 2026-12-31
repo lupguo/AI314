@@ -5,9 +5,8 @@ import textwrap
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-for p in (ROOT / "build", ROOT, ROOT / "platforms/_common"):
-    if str(p) not in sys.path:
-        sys.path.insert(0, str(p))
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 TOML = """
 [plugin]
@@ -47,16 +46,9 @@ def principle_md(scenario: str, triggers: str = "涉及特定工程场景时按�
     return f"---\nscenario: {scenario}\ntriggers: {triggers}\n---\n\n# {scenario}\n\n{body}"
 
 
-def blueprint_md(name: str, body: str = "## 1.\n## 2.\n## 3.\n## 4.\n") -> str:
-    return f"# {name} 蓝图\n\n{body}"
-
-
-def make_tree(*, with_stacks: bool = False) -> Path:
+def make_tree() -> Path:
     root = Path(tempfile.mkdtemp(prefix="ai314-test-"))
-    toml = textwrap.dedent(TOML)
-    if with_stacks:
-        toml += '\n[stacks]\ndir = "content/stacks"\ntarget_skill = "init"\n'
-    (root / "ai314.toml").write_text(toml, encoding="utf-8")
+    (root / "ai314.toml").write_text(textwrap.dedent(TOML), encoding="utf-8")
     (root / "content/constitution").mkdir(parents=True)
     (root / "content/constitution/CONSTITUTION_L0.md").write_text(RULE, encoding="utf-8")
 
@@ -82,10 +74,4 @@ def make_tree(*, with_stacks: bool = False) -> Path:
     ship = root / "content/commands/ship"
     ship.mkdir(parents=True)
     (ship / "SKILL.md").write_text(skill_md("ship", "仅显式 /ai314:ship：按 Spec 执行并自动验收。"), encoding="utf-8")
-
-    if with_stacks:
-        go = root / "content/stacks/go-microservice"
-        go.mkdir(parents=True)
-        (go / "BLUEPRINT.md").write_text(blueprint_md("go-microservice"), encoding="utf-8")
-        (go / "Makefile.tpl").write_text("test:\n\tgo test ./...\n", encoding="utf-8")
     return root

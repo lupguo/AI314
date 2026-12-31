@@ -32,13 +32,6 @@ class Principle:
     file_stem: str
 
 
-@dataclass(frozen=True)
-class Stack:
-    name: str
-    src_dir: Path
-    blueprint_path: Path
-
-
 @dataclass
 class Project:
     root: Path
@@ -52,9 +45,6 @@ class Project:
     skills: list[Skill] = field(default_factory=list)
     principles_dir: Path | None = None
     principles: list[Principle] = field(default_factory=list)
-    stacks_dir: Path | None = None
-    stacks_target_skill: str = ""
-    stacks: list[Stack] = field(default_factory=list)
 
 
 def parse_frontmatter(text: str) -> dict[str, str]:
@@ -77,7 +67,6 @@ def load(root: Path) -> Project:
     cfg = tomllib.loads((root / "ai314.toml").read_text(encoding="utf-8"))
     plugin = cfg["plugin"]
     principles_cfg = cfg.get("principles") or {}
-    stacks_cfg = cfg.get("stacks") or {}
     proj = Project(
         root=root,
         name=plugin["name"],
@@ -87,8 +76,6 @@ def load(root: Path) -> Project:
         repository=plugin.get("repository", ""),
         rule_path=root / cfg["rule"]["source"],
         principles_dir=(root / principles_cfg["dir"]) if principles_cfg.get("dir") else None,
-        stacks_dir=(root / stacks_cfg["dir"]) if stacks_cfg.get("dir") else None,
-        stacks_target_skill=stacks_cfg.get("target_skill", ""),
     )
     for raw in cfg.get("layers", []):
         layer = Layer(
@@ -125,8 +112,4 @@ def load(root: Path) -> Project:
                     file_stem=md.stem,
                 )
             )
-    if proj.stacks_dir and proj.stacks_dir.is_dir():
-        for entry in sorted(proj.stacks_dir.iterdir()):
-            if entry.is_dir() and not entry.name.startswith("."):
-                proj.stacks.append(Stack(entry.name, entry, entry / "BLUEPRINT.md"))
     return proj

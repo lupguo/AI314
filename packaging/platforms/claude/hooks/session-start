@@ -1,10 +1,7 @@
 #!/usr/bin/env bash
-# AI314 SessionStart：把插件内宪法注入会话上下文；并在后台触发远程自动更新（仅 ~/.ai314 存在时）。
+# AI314 SessionStart：把插件内宪法注入会话上下文。
 set -u
 ROOT="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
-if [ -x "$ROOT/hooks/auto-update" ]; then
-  "$ROOT/hooks/auto-update" claude >/dev/null 2>&1 </dev/null &
-fi
 # 用 python3 序列化 JSON，保证中文、引号、反斜杠等转义正确，并将 ${CLAUDE_PLUGIN_ROOT} 替换为真实绝对路径
 exec python3 - "$ROOT" "$ROOT/rules/AGENTS.md" <<'PY'
 import json, sys, pathlib
