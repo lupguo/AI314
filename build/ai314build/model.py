@@ -25,6 +25,14 @@ class Skill:
 
 
 @dataclass(frozen=True)
+class Principle:
+    scenario: str
+    triggers: str
+    src_path: Path
+    file_stem: str
+
+
+@dataclass(frozen=True)
 class Stack:
     name: str
     src_dir: Path
@@ -42,13 +50,15 @@ class Project:
     rule_path: Path
     layers: list[Layer] = field(default_factory=list)
     skills: list[Skill] = field(default_factory=list)
+    principles_dir: Path | None = None
+    principles: list[Principle] = field(default_factory=list)
     stacks_dir: Path | None = None
     stacks_target_skill: str = ""
     stacks: list[Stack] = field(default_factory=list)
 
 
 def parse_frontmatter(text: str) -> dict[str, str]:
-    """解析 SKILL.md 顶部 `---` 块中的单行 `key: value`；无 frontmatter 返回空字典。"""
+    """解析顶部 `---` 块中的单行 `key: value`；无 frontmatter 返回空字典。"""
     lines = text.splitlines()
     if not lines or lines[0].strip() != "---":
         return {}
@@ -66,6 +76,7 @@ def load(root: Path) -> Project:
     root = Path(root).resolve()
     cfg = tomllib.loads((root / "ai314.toml").read_text(encoding="utf-8"))
     plugin = cfg["plugin"]
+    principles_cfg = cfg.get("principles") or {}
     stacks_cfg = cfg.get("stacks") or {}
     proj = Project(
         root=root,
@@ -75,6 +86,7 @@ def load(root: Path) -> Project:
         author=plugin.get("author", ""),
         repository=plugin.get("repository", ""),
         rule_path=root / cfg["rule"]["source"],
+        principles_dir=(root / principles_cfg["dir"]) if principles_cfg.get("dir") else None,
         stacks_dir=(root / stacks_cfg["dir"]) if stacks_cfg.get("dir") else None,
         stacks_target_skill=stacks_cfg.get("target_skill", ""),
     )
@@ -98,6 +110,19 @@ def load(root: Path) -> Project:
                     src_dir=skill_md.parent,
                     dir_name=skill_md.parent.name,
                     manual_only=layer.manual_only,
+                )
+            )
+    if proj.principles_dir and proj.principles_dir.is_dir():
+        for md in sorted(proj.principles_dir.glob("*.md")):
+            if md.name.lower() == "readme.md":
+                continue
+            meta = parse_frontmatter(md.read_text(encoding="utf-8"))
+            proj.principles.append(
+                Principle(
+                    scenario=meta.get("scenario", ""),
+                    triggers=meta.get("triggers", ""),
+                    src_path=md,
+                    file_stem=md.stem,
                 )
             )
     if proj.stacks_dir and proj.stacks_dir.is_dir():

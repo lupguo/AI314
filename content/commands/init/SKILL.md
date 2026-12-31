@@ -1,15 +1,29 @@
 ---
 name: init
-description: 仅显式 /ai314:init：按栈蓝图0→1初始化项目
+description: 仅显式 /ai314:init：0→1 初始化新项目的 AGENTS.md、Makefile 与 docs/base/ 契约。
 ---
-# init: 0→1 Project Bootstrap
 
-GATE: Explicit `/ai314:init` only. NEVER overwrite existing code or `docs/ai314/base/` (redirect to `/ai314:docs`).
+# `init` — 0→1 新项目初始化
 
-FLOW:
-1. Discover: list `<skill>/stacks/*/BLUEPRINT.md` titles + `## 1.` summary (or read named stack).
-2. Confirm: `<repo_root>` (multi-repo parent -> confirm new child dir), blueprint/tweaks, 1–2 line product goal, scaffold & template copy choice.
-3. Scaffold & security: create dirs + blueprint templates; append missing `.gitignore` entries: `.env`, `.env.*`, `.ai314/`, `docs/_drafts/`; mkdir `docs/ai314/{base,specs,plans}` (no empty placeholders).
-4. Write initial `base/` (`L0#doc2080`): `PRODUCT.md` (req), `ARCH.md` (req), `API.md`/`UI.md` (if applicable).
+> 适用场景：新建仓库或空目录从 0→1 初始化 AI314 v3 项目契约。接手老仓仅建基线请用 `/ai314:docs-maintain`；老仓带需求迭代请用 `/ai314:spec 调研`。**仅生成下方标准契约文件，不创建任何隐藏状态目录。**
 
-OUT: Report created files + default verify command (`L0#verify`).
+## 1. 探测与单轮对齐
+1. 检查目标 `<repo_root>` 现有文件与 Git 状态，避免覆盖已有业务代码或配置。
+2. 单轮打包向用户确认：项目名、主要技术栈、服务端口/启动方式、是否含 UI、以及是否已有测试环境/部署平台。
+
+## 2. 生成标准项目契约
+创建以下文件（已有文件先展示 Diff 征得确认，不静默覆盖）：
+1. **`.gitignore`**：确保包含 `.env*`、构建产物、临时目录与系统垃圾文件。
+2. **`Makefile`**：精简提供 `dev`、`test`、`lint`、`build`、`smoke` 骨架（按选定技术栈填写，不引入无关工具）。
+3. **`AGENTS.md`**（控制面 1：设计原则）：项目目标一句话、技术栈边界与禁区、编码/错误处理/安全底线、对全局 L0 或场景原则的覆盖项。
+4. **`docs/base/ARCH.md`**（控制面 2：目标与边界）：模块图（Mermaid）、分层红线、外部边界契约与 `Feature Map` 初始表格。
+5. **`docs/base/UI.md`**（仅含 UI 项目）：Design Token、信息密度、组件与图标基线、loading/empty/error 状态约定。
+6. **`docs/base/CICD.md`**（控制面 3a：低频基建）：
+   - 本地启动/验活命令（如 `make dev`）、端口、健康检查路径；
+   - 构建/发布/部署流程与本地 `pre-pr` 门禁命令；
+   - **测试环境与测试账号安全规范**：仅允许记录测试环境地址、非敏感账号名、登录方式、以及密码/Token 对应的**环境变量名**（从 gitignored 的 `.env*` 读取），**严禁写入明文密码、真实生产账号或 API Token**。
+7. **`docs/base/UserCases/smoke.md` 与 `docs/base/UserCases/core_ucase.md`**（控制面 3b：高频回归）：预置清晰的表格骨架（用例 ID / 场景 / 触发步骤或命令 / 预期结果），供后续 `ship` 自动 `verify` 跑通并持续沉淀。
+
+## 3. 完成校验
+- 确认无硬编码密钥、无明文密码、无多余隐藏状态目录。
+- 输出生成文件清单与下一步建议：`/ai314:spec` 开启首个特性开发。

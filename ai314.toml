@@ -1,16 +1,15 @@
 [plugin]
 name = "ai314"
 version = "0.6.0"
-description = "AI314 v2（Less Is More）：极薄 L0 底线 + spec/debug 工作流 + 8 显式命令 + 可扩展栈蓝图"
+description = "AI314 v3（Less Is More）：极薄中文 L0 + 可扩展场景原则库 + spec/ship 自动 verify 闭环 + init/docs-maintain"
 author = "lupguo"
 repository = "https://github.com/lupguo/AI314"
 
 [rule]
 source = "content/constitution/CONSTITUTION_L0.md"
 
-[stacks]
-dir = "content/stacks"
-target_skill = "init"
+[principles]
+dir = "content/principles"
 
 [[layers]]
 id = "workflows"

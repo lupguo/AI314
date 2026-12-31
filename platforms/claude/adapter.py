@@ -1,11 +1,11 @@
-"""Claude Code 适配器：rule → hooks 注入；skill → skills/。"""
+"""Claude Code 适配器：rule → hooks 注入；principles → principles/；skill → skills/。"""
 from __future__ import annotations
 
 import json
 import shutil
 from pathlib import Path
 
-from ai314build.build import copy_lessons, copy_skills, copy_stacks
+from ai314build.build import append_principles_index, copy_principles, copy_skills, copy_stacks
 
 HERE = Path(__file__).resolve().parent
 COMMON = HERE.parent / "_common"
@@ -26,21 +26,19 @@ def write(project, rule_text: str, out_dir: Path) -> None:
         "license": "MIT",
     })
     (out_dir / "rules").mkdir()
-    (out_dir / "rules/AGENTS.md").write_text(rule_text, encoding="utf-8")
+    rendered_rule = append_principles_index(rule_text, project, "${CLAUDE_PLUGIN_ROOT}/principles")
+    (out_dir / "rules/AGENTS.md").write_text(rendered_rule, encoding="utf-8")
     hooks = out_dir / "hooks"
     hooks.mkdir()
     shutil.copy2(HERE / "hooks/session-start", hooks / "session-start")
     shutil.copy2(COMMON / "auto-update", hooks / "auto-update")
-    copy_lessons(hooks)
     _dump(hooks / "hooks.json", {"hooks": {
         "SessionStart": [{
             "matcher": "startup|clear|compact",
             "hooks": [{"type": "command", "command": '"${CLAUDE_PLUGIN_ROOT}/hooks/session-start"'}],
         }],
-        # 经验捕获：脚本读完 stdin 即 fork 到后台，不阻塞会话
-        "Stop": [{"hooks": [{"type": "command",
-                             "command": '"${CLAUDE_PLUGIN_ROOT}/hooks/ai314-lessons" capture --platform claude'}]}],
     }})
+    copy_principles(project, out_dir / "principles")
     copy_skills(project, out_dir / "skills", inject_disable_model_invocation=True)
     copy_stacks(project, out_dir / "skills")
     # marketplace 位于产物根，供 `plugin marketplace add <dist>` 使用

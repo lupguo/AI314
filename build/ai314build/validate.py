@@ -1,4 +1,4 @@
-"""内容校验：结构、命名、栈蓝图、敏感信息、版本号。"""
+"""内容校验：结构、命名、场景原则、栈蓝图、敏感信息、版本号（不设行数/Token 预算卡控）。"""
 from __future__ import annotations
 
 import re
@@ -13,58 +13,8 @@ SECRET = re.compile(
     re.IGNORECASE,
 )
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
-CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 STACK_SECTIONS = ("## 1.", "## 2.", "## 3.", "## 4.")
-MAX_RULE_LINES_WARN = 35
-MAX_RULE_TOKENS_WARN = 600
-MAX_SKILL_LINES_WARN = 45
-MAX_SKILL_TOKENS_WARN = 600
-MAX_BLUEPRINT_LINES_WARN = 60
-MAX_LINES_WARN = MAX_BLUEPRINT_LINES_WARN
-TEXT_SUFFIXES = {".md", ".tpl", ".html", ".sh", ".txt", ".toml", ".json", ".yaml", ".yml", ""}
-
-
-@dataclass(frozen=True)
-class BudgetSummary:
-    rule_lines: int
-    rule_tokens: int
-    skills_lines: int
-    skills_tokens: int
-    total_lines: int
-    total_tokens: int
-
-
-def estimate_tokens(text: str) -> int:
-    cjk = len(CJK_RE.findall(text))
-    other = len(text) - cjk
-    return round(cjk * 1.1 + other * 0.28)
-
-
-def _line_count(text: str) -> int:
-    return text.count("\n") + 1
-
-
-def budget_summary(project: Project) -> BudgetSummary:
-    if project.rule_path.is_file():
-        rt = project.rule_path.read_text(encoding="utf-8")
-        r_lines, r_tok = _line_count(rt), estimate_tokens(rt)
-    else:
-        r_lines = r_tok = 0
-    s_lines = s_tok = 0
-    for s in project.skills:
-        md = s.src_dir / "SKILL.md"
-        if md.is_file():
-            st = md.read_text(encoding="utf-8")
-            s_lines += _line_count(st)
-            s_tok += estimate_tokens(st)
-    return BudgetSummary(
-        rule_lines=r_lines,
-        rule_tokens=r_tok,
-        skills_lines=s_lines,
-        skills_tokens=s_tok,
-        total_lines=r_lines + s_lines,
-        total_tokens=r_tok + s_tok,
-    )
+TEXT_SUFFIXES = {".md", ".tpl", ".html", ".sh", ".txt", ".toml", ".json", ".yaml", ".yml", ".py", ".js", ""}
 
 
 @dataclass(frozen=True)
@@ -87,7 +37,24 @@ def _check_sections(text: str, target: Path, err) -> None:
             err(target, f"缺少标准章节 '{sec}'（技术栈/目录拓扑/编码红线/自检命令）")
 
 
-def _check_stacks(project: Project, seen: dict[str, Path], err, warn) -> None:
+def _check_principles(project: Project, err) -> None:
+    seen: dict[str, Path] = {}
+    for p in project.principles:
+        if not p.scenario:
+            err(p.src_path, "frontmatter 缺少 scenario")
+            continue
+        if p.scenario != p.file_stem:
+            err(p.src_path, f"scenario '{p.scenario}' 与文件名 '{p.file_stem}' 不一致")
+        if not NAME_RE.match(p.scenario) or len(p.scenario) > 64:
+            err(p.src_path, f"scenario '{p.scenario}' 必须是 ≤64 字符的小写 kebab-case")
+        if len(p.triggers) < 6:
+            err(p.src_path, "triggers 缺失或过短（<6 字），影响索引触发")
+        if p.scenario in seen:
+            err(p.src_path, f"场景名 '{p.scenario}' 与 {_rel(project, seen[p.scenario])} 重复")
+        seen[p.scenario] = p.src_path
+
+
+def _check_stacks(project: Project, seen: dict[str, Path], err) -> None:
     if not project.stacks:
         return
     if not project.stacks_target_skill or project.stacks_target_skill not in seen:
@@ -103,9 +70,6 @@ def _check_stacks(project: Project, seen: dict[str, Path], err, warn) -> None:
             continue
         text = st.blueprint_path.read_text(encoding="utf-8")
         _check_sections(text, st.blueprint_path, err)
-        n = _line_count(text)
-        if n > MAX_BLUEPRINT_LINES_WARN:
-            warn(st.blueprint_path, f"共 {n} 行，建议控制在 {MAX_BLUEPRINT_LINES_WARN} 行内")
 
 
 def validate(project: Project) -> list[Issue]:
@@ -114,21 +78,10 @@ def validate(project: Project) -> list[Issue]:
     def err(p: Path, msg: str) -> None:
         issues.append(Issue("error", _rel(project, p), msg))
 
-    def warn(p: Path, msg: str) -> None:
-        issues.append(Issue("warn", _rel(project, p), msg))
-
     if not SEMVER.match(project.version):
         err(project.root / "ai314.toml", f"version '{project.version}' 不是 semver (x.y.z)")
     if not project.rule_path.is_file():
         err(project.rule_path, "宪法源文件不存在")
-    else:
-        rt = project.rule_path.read_text(encoding="utf-8")
-        rn = _line_count(rt)
-        if rn > MAX_RULE_LINES_WARN:
-            warn(project.rule_path, f"共 {rn} 行，建议控制在 {MAX_RULE_LINES_WARN} 行内")
-        rtok = estimate_tokens(rt)
-        if rtok > MAX_RULE_TOKENS_WARN:
-            warn(project.rule_path, f"估算 {rtok} token，建议控制在 {MAX_RULE_TOKENS_WARN} token 内")
 
     prefixes = {l.id: l.prefix for l in project.layers}
     seen: dict[str, Path] = {}
@@ -149,23 +102,22 @@ def validate(project: Project) -> list[Issue]:
         if s.name in seen:
             err(md, f"技能名 '{s.name}' 与 {_rel(project, seen[s.name])} 重复")
         seen[s.name] = md
-        text = md.read_text(encoding="utf-8")
         if prefix == "stack-":
-            _check_sections(text, md, err)
-        n = _line_count(text)
-        if n > MAX_SKILL_LINES_WARN:
-            warn(md, f"共 {n} 行，建议控制在 {MAX_SKILL_LINES_WARN} 行内")
-        tok = estimate_tokens(text)
-        if tok > MAX_SKILL_TOKENS_WARN:
-            warn(md, f"估算 {tok} token，建议控制在 {MAX_SKILL_TOKENS_WARN} token 内")
+            _check_sections(md.read_text(encoding="utf-8"), md, err)
 
-    _check_stacks(project, seen, err, warn)
+    _check_principles(project, err)
+    _check_stacks(project, seen, err)
 
-    scan_files = [
+    scan_files: list[Path] = [
         project.rule_path,
         *(p for s in project.skills for p in s.src_dir.rglob("*") if p.is_file()),
         *(p for st in project.stacks for p in st.src_dir.rglob("*") if p.is_file()),
     ]
+    if project.principles_dir and project.principles_dir.is_dir():
+        scan_files.extend(p for p in project.principles_dir.rglob("*") if p.is_file())
+    else:
+        scan_files.extend(p.src_path for p in project.principles)
+
     for f in scan_files:
         if f.is_file() and f.suffix in TEXT_SUFFIXES:
             if SECRET.search(f.read_text(encoding="utf-8", errors="ignore")):

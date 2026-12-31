@@ -1,4 +1,4 @@
-"""构建编排：渲染宪法并调用各平台适配器。"""
+"""构建编排：渲染宪法与场景原则索引，并调用各平台适配器。"""
 from __future__ import annotations
 
 import importlib
@@ -9,8 +9,7 @@ from pathlib import Path
 from .model import Project
 
 INDEX_MARK = "<!-- AI314:SKILL-INDEX -->"
-COMMON = Path(__file__).resolve().parents[2] / "platforms/_common"
-# dist 分支即 ~/.ai314 的内容：用户配置与经验数据与之同目录，必须忽略以保持工作区干净（auto-update 依赖）
+# dist 分支即 ~/.ai314 的内容：老用户残留的 config.toml/data/ 必须忽略以保持工作区干净（auto-update 依赖）
 DIST_GITIGNORE = "config.toml\ndata/\n"
 PLATFORMS = ("claude", "antigravity")
 
@@ -35,6 +34,31 @@ def render_rule(project: Project) -> str:
     if INDEX_MARK in text:
         text = text.replace(INDEX_MARK, render_index(project))
     return text
+
+
+def render_principles_index(project: Project, principles_dir_hint: str) -> str:
+    """生成轻量场景原则索引表（按需读取，不注入正文）。"""
+    if not project.principles:
+        return ""
+    rows = [
+        "## 场景原则索引（按需读取）",
+        f"> 场景原则目录：`{principles_dir_hint}`（命中下述场景时再读取对应文件，未命中不读）",
+        "",
+        "| 场景文件 | 触发场景 |",
+        "| :-- | :-- |",
+    ]
+    for p in project.principles:
+        triggers = p.triggers.replace("|", "\\|")
+        rows.append(f"| `{p.src_path.name}` | {triggers} |")
+    return "\n".join(rows)
+
+
+def append_principles_index(rule_text: str, project: Project, principles_dir_hint: str) -> str:
+    """若存在场景原则，则在规则末尾追加索引表；否则原样返回。"""
+    index = render_principles_index(project, principles_dir_hint)
+    if not index:
+        return rule_text
+    return f"{rule_text.rstrip()}\n\n{index}\n"
 
 
 def _inject_frontmatter_field(text: str, key: str, value: str) -> str:
@@ -70,6 +94,15 @@ def copy_skills(
             )
 
 
+def copy_principles(project: Project, dest: Path) -> None:
+    """把场景原则文件拷贝至插件产物的 principles/ 目录。"""
+    if not project.principles:
+        return
+    dest.mkdir(parents=True, exist_ok=True)
+    for p in project.principles:
+        shutil.copy2(p.src_path, dest / p.src_path.name)
+
+
 def copy_stacks(project: Project, dest_skills_dir: Path) -> None:
     """把栈蓝图库打包进目标技能的 stacks/ 子目录，避免作为顶层技能误触发。"""
     if not project.stacks or not project.stacks_target_skill:
@@ -78,14 +111,6 @@ def copy_stacks(project: Project, dest_skills_dir: Path) -> None:
     base.mkdir(parents=True, exist_ok=True)
     for st in project.stacks:
         shutil.copytree(st.src_dir, base / st.name, ignore=shutil.ignore_patterns(".DS_Store"))
-
-
-def copy_lessons(dest: Path) -> None:
-    """经验闭环运行时（两端共用）：hooks/ai314-lessons + hooks/lessons/ + 配置示例。"""
-    dest.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(COMMON / "lessons", dest / "lessons", ignore=shutil.ignore_patterns("__pycache__", ".DS_Store"))
-    for name in ("ai314-lessons", "config.example.toml"):
-        shutil.copy2(COMMON / name, dest / name)
 
 
 def build_all(project: Project, out: Path, platforms: list[str]) -> None:
