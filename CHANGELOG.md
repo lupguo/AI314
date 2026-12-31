@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.6.1 - 2026-12-31
+
+- 收敛 content/skills、升级 principle-* 场景原则技能规范并支持默认 patch 递增与一键安装
+
 ## v0.6.0 - 2026-12-23
 
 - 多仓库场景下将 docs/ai314 与 lessons 锚定到目标 Git 仓库根；构建校验新增 L0/SKILL 行数与 token 预算守卫及 CLI 统计；将 L0 宪法、spec/debug 工作流与 8 个显式命令重构为英文极简 DSL 以降低 token 消耗，并同步精简 docs/ai314/base/ 导图文档
