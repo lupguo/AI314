@@ -16,6 +16,4 @@ triggers: 编写 Spec Test Plan、维护 docs/base/UserCases/ 冒烟与核心用
 - 改动完成后核对：本次受影响的 `docs/base/UserCases/smoke.md` 与对应 `core_ucase.md` 均通过；新增稳定核心用例已回写至对应文件。
 
 ## 元数据
-- 创建日期：2026-12-31
 - 来源场景：Spec 与基线用例漂移、伪造验证证据及回归用例无人维护问题
-- 最近改变决策日期：2026-12-31

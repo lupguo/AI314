@@ -12,10 +12,12 @@ AGY := env $(AGY_ENV) $(AGY_BIN)
 NAME := $(shell sed -n 's/^name *= *"\(.*\)"/\1/p' ai314.toml | head -1)
 VERSION := $(shell sed -n 's/^version *= *"\(.*\)"/\1/p' ai314.toml | head -1)
 
-.PHONY: help build validate test check verify-dist install install-claude install-agy uninstall release clean
+CASE ?= all
+
+.PHONY: help build validate test check verify-dist install install-claude install-agy uninstall release clean eval-claude eval-agy
 
 help:
-	@echo "make build | check | install | install-claude | install-agy | release NEW=x.y.z NOTE='...' | clean"
+	@echo "make build | check | install | install-claude | install-agy | eval-claude | eval-agy | release NEW=x.y.z NOTE='...' | clean"
 
 validate:
 	@$(BUILD) validate
@@ -82,6 +84,12 @@ release:
 	  echo "❌ check 失败，已回滚版本号与 CHANGELOG"; exit 1; }
 	@git add ai314.toml CHANGELOG.md && git commit -qm "chore(release): v$(NEW)" && git tag "v$(NEW)"
 	@echo "✅ 已发布 v$(NEW)（commit + tag）。运行 make install 让本机两端加载新版本"
+
+eval-claude:
+	@CLAUDE_BIN="$(CLAUDE_BIN)" ./tests/e2e/eval_behavior.sh tclaude $(CASE)
+
+eval-agy:
+	@AGY_BIN="$(AGY_BIN)" AGY_ENV="$(AGY_ENV)" ./tests/e2e/eval_behavior.sh agy $(CASE)
 
 clean:
 	rm -rf $(DIST)

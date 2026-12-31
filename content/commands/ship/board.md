@@ -16,6 +16,7 @@
 | :-- | :-- | :-- | :-- | :-- |
 
 ## 自动 `verify` 汇总与签字
+- **`unslop` Diff 自检**：待执行
 - **模式 A（实证/回归）**：待执行
 - **模式 C（独立无上下文 Diff 审查）**：待执行
 - **基线沉淀**：`docs/base/UserCases/` 与 `docs/base/{ARCH,UI,CICD}.md` 同步状态

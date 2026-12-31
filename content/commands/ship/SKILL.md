@@ -11,10 +11,10 @@ description: 仅显式 /ai314:ship：按已确认 Spec/Plan 拆解执行、自�
   - 无参数时优先取最新未完成的 `docs/plans/*.md`，其次取最新 `docs/specs/*.md`；若多候选或状态不明，单次向用户确认。
 - **内联复杂度自检**：评估模块/域数量、回滚难度、跨域依赖及是否改动核心架构。
   - **S / M（低–中复杂度）**：主会话直接顺序执行，不建任务板、不起多余 Subagent。
-  - **L（高复杂度）**：按同目录 `board.md` 生成精简任务板 `docs/plans/YYYY-MM-DD-<slug>.md`，拆为 **2–4 个文件互斥模块**；独立任务并行 Subagent、有依赖任务串行，状态流转 `待派发 → 执行中 → 验证中 → 已举证`。
+  - **L（高复杂度）**：按同目录 `board.md` 生成精简任务板 `docs/plans/YYYY-MM-DD-<slug>.md`，拆为 **2–4 个文件互斥模块**；独立任务并行 Subagent、有依赖任务串行，状态流转 `待派发 → 执行中 → 验证中 → 已举证`。**工作区隔离纪律**：若并行修改会引发共享工作区构建/测试冲突，优先用独立 worktree/分支隔离并在合并后跑集成验证，否则改为串行。
 
 ## 2. 执行护栏、失败归因与熔断
-- **编码期与验活**：编码期仅跑轻量编译/类型检查（L 级每完成一模块做一次 smoke 防雪崩）；收口补齐核心单测；需要服务验活时**严格读取 `docs/base/CICD.md` 定义的启动/验活命令与端口**（严禁假设存在 `make dev`），验毕清理临时进程。
+- **验证前置（Red → Green）与验活**：优先为新行为/修复项先立失败测试或可复现验证命令再实现，防止事后按实现画靶子；编码期跑轻量编译/类型检查（L 级每完成一模块做一次 smoke 防雪崩）；需要服务验活时**严格读取 `docs/base/CICD.md` 定义的启动/验活命令与端口**（严禁假设存在 `make dev`），验毕清理临时进程。
 - **失败归因表**（必填）：按 `环境/依赖`、`接口契约不符`、`验收命令有误`、`逻辑错误`、`原则冲突` 记录根因与建议动作。
 - **统一重试与熔断口径**：
   - **单个子任务最多打回重试 2 次（共尝试 3 轮）**。
@@ -22,13 +22,14 @@ description: 仅显式 /ai314:ship：按已确认 Spec/Plan 拆解执行、自�
 - **M 级留痕**：M 级无 `docs/plans/`；若执行中出现失败归因或关键决策变更，收口时回写到对应 `docs/specs/<slug>.md` 的 `Decision Log`。
 
 ## 3. 自动触发 `verify` 与强制收口（无需用户手动调用）
-1. 所有实现任务完成后，**自动触发 `verify` 模式 A**（跑通 Spec `Test Plan` + `docs/base/UserCases/smoke.md` 及受影响的 `core_ucase.md`；UI 改动须真实浏览器实查）。
-2. **L 级**同时自动派发**独立无上下文 Subagent** 执行 `verify` 模式 C（Diff 审查，只读 Spec + Diff + 验证输出）；仅返工 `Critical`/`Important`。
-3. 实证全绿后：
+1. **`unslop` Diff 自检（S/M/L 全级别必做）**：在自动 `verify` 前通读 `git diff`，清理无关格式改动、冗余防御判空、调试残留、多余注释与未用抽象。
+2. 所有实现任务完成后，**自动触发 `verify` 模式 A**（跑通 Spec `Test Plan` + `docs/base/UserCases/smoke.md` 及受影响的 `core_ucase.md`；UI 改动须真实浏览器实查）。
+3. **L 级**同时自动派发**独立无上下文 Subagent** 执行 `verify` 模式 C（Diff 审查，只读 Spec + Diff + 验证输出）；仅返工 `Critical`/`Important`。
+4. 实证全绿后：
    - 将本次新增且稳定的冒烟/核心用例**沉淀回 `docs/base/UserCases/{smoke.md, core_ucase.md}`**。
    - 仅当边界/架构/契约/UI/构建部署或测试环境变更时，同步更新 `docs/base/{ARCH,UI,CICD}.md`。
-4. 输出「每条验收标准 → 命令/证据」签字报告与本次 `Decision Log` 摘要。
-5. 核对 `git status` 无意外文件后，**逐文件 `git add <files>` 本地提交**（严禁 `-A`/`.`、`--no-verify`、`push`/`merge`）。
+5. 输出「每条验收标准 → 命令/证据」签字报告与本次 `Decision Log` 摘要。
+6. 核对 `git status` 无意外文件后，**逐文件 `git add <files>` 本地提交**（严禁 `-A`/`.`、`--no-verify`、`push`/`merge`）。
 
 ## 4. 三次信号提醒（触发原则沉淀）
 签字报告末尾自检，命中**任一**信号时主动提示运行 `/ai314:docs-maintain promote`：

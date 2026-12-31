@@ -9,6 +9,7 @@
 | 全量门禁（`pre-pr`） | `make check` | `validate` + `test` + 双端 `plugin validate`（CLI 缺失时跳过） |
 | 本机安装 | `make install` | 依次安装到 `tclaude` 与 `agy`（单端可用 `install-claude` / `install-agy`；`tclaude` 若检测到旧 marketplace 路径会自动重绑） |
 | 真实 E2E | `tests/e2e/verify.sh <agy\|tclaude> <x.y.z>` | 在临时 Git 仓验证版本、第 0 节语言约束与 `spec`/`ship`/`verify` 可用性 |
+| 行为级 Eval | `make eval-claude` / `make eval-agy`（或 `tests/e2e/eval_behavior.sh <agy\|tclaude\|claude> [E1\|E2\|E3\|E4\|all]`） | 在独立临时 Git 仓验证 `E1`~`E4` 实际行为；支持 `CASE=`、`EVAL_TIMEOUT`、`CLAUDE_BIN`/`AGY_BIN`/`AGY_ENV`，**不纳入离线 `make check`** |
 | 发布 | `make release NEW=x.y.z NOTE='...'` | 调用 `python3 -m packaging release` 更新 `ai314.toml` + `CHANGELOG.md` → `make check` → commit + tag |
 
 ## 测试环境与账号约定

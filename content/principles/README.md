@@ -21,9 +21,7 @@
    - <可直接执行的 Lint / 单测 / 实查断言>
 
    ## 元数据
-   - 创建日期：YYYY-MM-DD
    - 来源场景：<≥2 个独立项目或高危缺陷描述>
-   - 最近改变决策日期：YYYY-MM-DD
    ```
 3. 运行 `make check && make install`（发布走 `make release`），构建器自动纳入索引，**无需修改构建器代码或任何 `SKILL.md`**。
 

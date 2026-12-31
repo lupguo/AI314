@@ -36,5 +36,7 @@ make test          # 运行 unittest 单测
 make build         # 构建至 packaging/dist/（claude 与 antigravity）
 make check         # validate + test + 双端 plugin validate
 make install       # 安装到本机 tclaude 与 agy（自动重绑旧 marketplace 路径）
+make eval-claude   # 显式运行 tclaude 行为级 Eval（E1~E4，支持 CASE=，不入 make check）
+make eval-agy      # 显式运行 agy 行为级 Eval（E1~E4，支持 CASE= 与 AGY_ENV=）
 make release NEW=x.y.z NOTE='变更说明'
 ```

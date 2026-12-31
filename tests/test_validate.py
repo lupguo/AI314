@@ -85,6 +85,35 @@ class ValidateTest(unittest.TestCase):
         self.assertIn("content/workflows/spec/helper.js", paths)
         self.assertIn("content/principles/leak.md", paths)
 
+    def test_flags_extended_secret_patterns(self):
+        samples = {
+            "pem.md": "-----BEGIN " + "RSA PRIVATE KEY-----\n",
+            "slack.md": "token=" + "xoxb-" + "1234567890-abcdef\n",
+            "google.md": "key=" + "AIza" + "B" * 35 + "\n",
+            "ghpat.md": "pat=" + "github_pat_" + "x" * 24 + "\n",
+        }
+        for fname, body in samples.items():
+            stem = fname.removesuffix(".md")
+            (self.root / f"content/principles/{fname}").write_text(
+                principle_md(stem, "测试扩展密钥扫描覆盖场景", body), encoding="utf-8"
+            )
+        paths = {i.path for i in errors(self.root) if "密钥" in i.msg}
+        for fname in samples:
+            self.assertIn(f"content/principles/{fname}", paths)
+
+    def test_extended_secret_patterns_no_false_positives(self):
+        safe_body = "\n".join([
+            "AIzaShort",
+            "xoxb-123",
+            "github_pat_short",
+            "-----BEGIN PUBLIC KEY-----",
+            'password_env = "MY_PASS"',
+        ])
+        (self.root / "content/principles/safe.md").write_text(
+            principle_md("safe", "测试正常文本不会触发误报", safe_body), encoding="utf-8"
+        )
+        self.assertEqual(issues(self.root), [])
+
     def test_no_line_or_token_budget_errors_or_warnings(self):
         long_rule = "# Rule\n" + ("这是一段很长的中文规则内容。\n" * 80)
         long_skill = skill_md("spec", "当需要对齐需求并生成 Spec 时使用。", "这是一段很长的技能说明。\n" * 100)

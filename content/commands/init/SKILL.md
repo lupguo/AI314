@@ -14,13 +14,13 @@ description: 仅显式 /ai314:init：0→1 初始化新项目的 AGENTS.md、Mak
 ## 2. 生成标准项目契约
 创建以下文件（已有文件先展示 Diff 征得确认，不静默覆盖）：
 1. **`.gitignore`**：确保包含 `.env*`、构建产物、临时目录与系统垃圾文件。
-2. **`Makefile`**：精简提供 `dev`、`test`、`lint`、`build`、`smoke` 骨架（按选定技术栈填写，不引入无关工具）。
+2. **`Makefile`**：保留 `dev`、`build`（及按需 `smoke`），并将确定性门禁升格为一等公民——按选定技术栈落实可执行的 `lint`、`test` 与聚合门禁 `check`（本地 `pre-pr` 门禁：静态检查 / 单测 / 基础密钥检查，不引入无关工具）。
 3. **`AGENTS.md`**（控制面 1：设计原则）：项目目标一句话、技术栈边界与禁区、编码/错误处理/安全底线、对全局 L0 或场景原则的覆盖项。
 4. **`docs/base/ARCH.md`**（控制面 2：目标与边界）：模块图（Mermaid）、分层红线、外部边界契约与 `Feature Map` 初始表格。
 5. **`docs/base/UI.md`**（仅含 UI 项目）：Design Token、信息密度、组件与图标基线、loading/empty/error 状态约定。
 6. **`docs/base/CICD.md`**（控制面 3a：低频基建）：
    - 本地启动/验活命令（如 `make dev`）、端口、健康检查路径；
-   - 构建/发布/部署流程与本地 `pre-pr` 门禁命令；
+   - 构建/发布/部署流程、本地 `pre-pr` 门禁命令（如 `make check`）与项目级本地静态检查约定；
    - **测试环境与测试账号安全规范**：仅允许记录测试环境地址、非敏感账号名、登录方式、以及密码/Token 对应的**环境变量名**（从 gitignored 的 `.env*` 读取），**严禁写入明文密码、真实生产账号或 API Token**。
 7. **`docs/base/UserCases/smoke.md` 与 `docs/base/UserCases/core_ucase.md`**（控制面 3b：高频回归）：预置清晰的表格骨架（用例 ID / 场景 / 触发步骤或命令 / 预期结果），供后续 `ship` 自动 `verify` 跑通并持续沉淀。
 
