@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.6.2 - 2026-12-31
+
+- 宪法去黑话并融入Karpathy准则、重构spec/ship/verify分工、用例迁至docs/ucases并消除发版重复构建
+
 ## v0.6.1 - 2026-12-31
 
 - 收敛 content/skills、升级 principle-* 场景原则技能规范并支持默认 patch 递增与一键安装
