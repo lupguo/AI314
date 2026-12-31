@@ -21,8 +21,9 @@ def _build_parser() -> argparse.ArgumentParser:
     p_bld.add_argument("--platforms", default=",".join(builder.discover_platforms()))
 
     p_rel = sub.add_parser("release", help="更新 ai314.toml 版本号与 CHANGELOG.md")
-    p_rel.add_argument("version")
-    p_rel.add_argument("note")
+    p_rel.add_argument("version", help="patch | minor | major | x.y.z")
+    p_rel.add_argument("note", nargs="?", default="")
+    p_rel.add_argument("--dry-run", action="store_true", help="仅解析并输出目标 semver，不修改文件")
     p_rel.add_argument("--root", default=".")
     return ap
 
@@ -43,8 +44,11 @@ def main(argv: list[str] | None = None) -> int:
     root = Path(args.root).resolve()
 
     if args.command == "release":
-        release.bump(root, args.version, args.note)
-        print(f"已更新到 v{args.version}")
+        new_ver = release.bump(root, args.version, args.note, dry_run=args.dry_run)
+        if args.dry_run:
+            print(new_ver)
+        else:
+            print(f"已更新到 v{new_ver}")
         return 0
 
     project = model.load(root)
@@ -53,7 +57,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "validate":
         print(
-            f"校验通过：{len(project.skills)} 个技能，{len(project.principles)} 条场景原则，版本 v{project.version}"
+            f"校验通过：{len(project.core_skills)} 个核心技能，"
+            f"{len(project.principles)} 条场景原则技能（共 {len(project.skills)} 个技能），版本 v{project.version}"
         )
         return 0
 
@@ -62,6 +67,6 @@ def main(argv: list[str] | None = None) -> int:
     builder.build_all(project, out, plats)
     print(
         f"构建完成：v{project.version} → {out} ({', '.join(plats)})，"
-        f"{len(project.skills)} 个技能，{len(project.principles)} 条场景原则"
+        f"{len(project.core_skills)} 个核心技能，{len(project.principles)} 条场景原则技能"
     )
     return 0

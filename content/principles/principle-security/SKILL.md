@@ -1,6 +1,6 @@
 ---
-scenario: security
-triggers: 涉及认证鉴权、权限边界、密钥凭证、测试账号记录、SQL/Shell/HTML 拼接或敏感日志时
+name: principle-security
+description: 涉及认证鉴权、权限边界、密钥凭证、测试账号记录、SQL/Shell/HTML 拼接或敏感日志时应用。
 ---
 
 # 安全原则

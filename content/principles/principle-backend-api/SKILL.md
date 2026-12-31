@@ -1,6 +1,6 @@
 ---
-scenario: backend-api
-triggers: 涉及后端接口、RPC/HTTP 契约、数据库读写、迁移脚本、队列任务或外部服务调用时
+name: principle-backend-api
+description: 涉及后端接口、RPC/HTTP 契约、数据库读写、迁移脚本、队列任务或外部服务调用时应用。
 ---
 
 # 后端与接口原则

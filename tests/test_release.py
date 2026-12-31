@@ -19,21 +19,42 @@ class ReleaseTest(unittest.TestCase):
     def snapshot(self):
         return {p: p.read_bytes() for p in (self.root / "ai314.toml", self.root / "CHANGELOG.md")}
 
+    def test_resolve_version_keywords(self):
+        self.assertEqual(release.resolve_version("1.2.3", "patch"), "1.2.4")
+        self.assertEqual(release.resolve_version("1.2.3", "minor"), "1.3.0")
+        self.assertEqual(release.resolve_version("1.2.3", "major"), "2.0.0")
+        self.assertEqual(release.resolve_version("1.2.3", "1.5.0"), "1.5.0")
+
     def test_release_updates_toml_and_changelog(self):
-        release.bump(self.root, "1.3.0", "宪法第 0 节补充说明", today="2026-12-31")
+        new_ver = release.bump(self.root, "1.3.0", "宪法第 0 节补充说明", today="2026-12-31")
+        self.assertEqual(new_ver, "1.3.0")
         self.assertIn('version = "1.3.0"', (self.root / "ai314.toml").read_text())
         log = (self.root / "CHANGELOG.md").read_text()
         self.assertTrue(log.startswith("# Changelog\n\n## v1.3.0 - 2026-12-31\n\n- 宪法第 0 节补充说明\n"))
         self.assertIn("## v1.2.3", log)
 
-    def test_release_via_cli(self):
+    def test_release_patch_and_dry_run_via_cli(self):
+        before = self.snapshot()
         buf = io.StringIO()
         with redirect_stdout(buf):
-            rc = cli.main(["release", "1.4.0", "通过 CLI 发布", "--root", str(self.root)])
+            rc = cli.main(["release", "patch", "--dry-run", "--root", str(self.root)])
         self.assertEqual(rc, 0)
-        self.assertIn("已更新到 v1.4.0", buf.getvalue())
-        self.assertIn('version = "1.4.0"', (self.root / "ai314.toml").read_text())
-        self.assertIn("## v1.4.0", (self.root / "CHANGELOG.md").read_text())
+        self.assertEqual(buf.getvalue().strip(), "1.2.4")
+        self.assertEqual(before, self.snapshot())
+
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = cli.main(["release", "patch", "自动小版本递增", "--root", str(self.root)])
+        self.assertEqual(rc, 0)
+        self.assertIn("已更新到 v1.2.4", buf.getvalue())
+        self.assertIn('version = "1.2.4"', (self.root / "ai314.toml").read_text())
+        self.assertIn("## v1.2.4", (self.root / "CHANGELOG.md").read_text())
+
+    def test_release_rejects_empty_note(self):
+        before = self.snapshot()
+        with self.assertRaises(SystemExit):
+            release.bump(self.root, "patch", "   ")
+        self.assertEqual(before, self.snapshot())
 
     def test_release_rejects_non_increasing(self):
         before = self.snapshot()

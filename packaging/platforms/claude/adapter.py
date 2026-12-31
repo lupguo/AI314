@@ -1,11 +1,11 @@
-"""Claude Code 适配器：rule → hooks 注入；principles → principles/；skill → skills/。"""
+"""Claude Code 适配器：rule → hooks 注入；全部 skill（含 principle-*）→ skills/。"""
 from __future__ import annotations
 
 import json
 import shutil
 from pathlib import Path
 
-from packaging.builder import append_principles_index, copy_principles, copy_skills
+from packaging.builder import append_principles_index, copy_skills
 
 HERE = Path(__file__).resolve().parent
 
@@ -25,7 +25,7 @@ def write(project, rule_text: str, out_dir: Path) -> None:
         "license": "MIT",
     })
     (out_dir / "rules").mkdir()
-    rendered_rule = append_principles_index(rule_text, project, "${CLAUDE_PLUGIN_ROOT}/principles")
+    rendered_rule = append_principles_index(rule_text, project, "${CLAUDE_PLUGIN_ROOT}/skills")
     (out_dir / "rules/AGENTS.md").write_text(rendered_rule, encoding="utf-8")
     hooks = out_dir / "hooks"
     hooks.mkdir()
@@ -36,7 +36,6 @@ def write(project, rule_text: str, out_dir: Path) -> None:
             "hooks": [{"type": "command", "command": '"${CLAUDE_PLUGIN_ROOT}/hooks/session-start"'}],
         }],
     }})
-    copy_principles(project, out_dir / "principles")
     copy_skills(project, out_dir / "skills", inject_disable_model_invocation=True)
     # marketplace 位于产物根，供 `plugin marketplace add <packaging/dist>` 使用
     _dump(out_dir.parent / ".claude-plugin/marketplace.json", {

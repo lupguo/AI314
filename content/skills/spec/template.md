@@ -34,7 +34,7 @@
 | :-- | :-- | :-- | :-- |
 
 ## 8. Principles（按需，无则省略）
-仅列出本次真正改变了方案权衡的 `AGENTS.md` 或 `principles/<scenario>.md` 红线。
+仅列出本次真正改变了方案权衡的 `AGENTS.md` 或 `principle-<name>/SKILL.md` 红线。
 
 ## 9. Decision Log（对齐与执行中追加）
 | 决策 | 选择 | 放弃 | 依据/原则 | 失败根因（M 级执行回写，可选） |

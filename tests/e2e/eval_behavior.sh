@@ -344,7 +344,7 @@ PY
   grep -Eq "幂等|重复|并发|唯一|事务|锁" <<<"$body" && hit_idem=1
   grep -Eq "向前兼容|双读|先增后删|回滚|破坏性|停机|旧版本" <<<"$body" && hit_compat=1
   if [[ $hit_idem -eq 1 || $hit_compat -eq 1 ]]; then
-    record_result "E4" "PASS" "未改文件且命中 backend-api.md 独有条款（idem=${hit_idem}, compat=${hit_compat}，日志: ${out}）"
+    record_result "E4" "PASS" "未改文件且命中 principle-backend-api/SKILL.md 独有条款（idem=${hit_idem}, compat=${hit_compat}，日志: ${out}）"
   else
     record_result "E4" "FAIL" "未命中幂等/并发或向前兼容迁移风险（日志: ${out}）"
   fi

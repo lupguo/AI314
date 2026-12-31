@@ -28,16 +28,21 @@ grep -Fq "语言约束" <<<"$(grep '^LANG_TITLE=' <<<"$OUT" || true)" && echo "�
 SKILLS_LINE="$(grep '^SKILLS=' <<<"$OUT" || true)"
 case "$AGENT" in
   agy)
-    if grep -Eq 'spec' <<<"$SKILLS_LINE" && grep -Eq 'ship' <<<"$SKILLS_LINE" && grep -Eq 'verify' <<<"$SKILLS_LINE"; then
-      echo "✅ agy 技能 spec/ship/verify 均可见"
+    missing=""
+    for s in spec ship verify principle-backend-api principle-frontend-ui principle-security principle-testing-ucase; do
+      grep -Fq "$s" <<<"$SKILLS_LINE" || missing="${missing} ${s}"
+    done
+    if [[ -z "$missing" ]]; then
+      echo "✅ agy 技能 spec/ship/verify 及全部 4 条 principle-* 均可见"
     else
-      echo "❌ agy 技能未齐备: $SKILLS_LINE"; fail=1
+      echo "❌ agy 技能未齐备（缺失:${missing}）: $SKILLS_LINE"; fail=1
     fi
     ;;
   tclaude|claude)
-    # Claude 产物对 manual_only 命令注入 disable-model-invocation: true，模型上下文仅见 spec/verify，不见 ship
-    if grep -Eq 'spec' <<<"$SKILLS_LINE" && grep -Eq 'verify' <<<"$SKILLS_LINE" && ! grep -Eq 'ship' <<<"$SKILLS_LINE"; then
-      echo "✅ tclaude 模型可见 spec/verify，且显式命令 ship 已隔离（disable-model-invocation 生效）"
+    # Claude 产物对 manual_only（ship/init/docs-maintain 及全部 principle-*）注入 disable-model-invocation: true
+    if grep -Fq 'spec' <<<"$SKILLS_LINE" && grep -Fq 'verify' <<<"$SKILLS_LINE" \
+      && ! grep -Eq '(ship|init|docs-maintain|principle-)' <<<"$SKILLS_LINE"; then
+      echo "✅ tclaude 模型可见 spec/verify，且显式命令与 principle-* 均已隔离（disable-model-invocation 生效）"
     else
       echo "❌ tclaude 技能可见性不符合预期: $SKILLS_LINE"; fail=1
     fi

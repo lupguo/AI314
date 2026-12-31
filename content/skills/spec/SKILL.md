@@ -13,7 +13,7 @@ description: 需求不清晰、跨文件特性或旧仓调研时对齐意图并�
 
 ## 2. 上下文读取与调研模式
 1. 锚定单仓 `<repo_root>`，读取 `AGENTS.md`、`docs/base/{ARCH,UI,CICD}.md`（按存在读取）及 `docs/base/UserCases/{smoke.md,core_ucase.md}`，识别本次 `Must-not-break` 回归范围。
-2. 根据任务领域，从常驻规则末尾的场景原则索引按需读取对应的 `principles/<scenario>.md`（未命中不读）。
+2. 根据任务领域，从常驻规则末尾的场景原则索引按需读取对应的 `principle-<name>/SKILL.md`（未命中不读）。
 3. **`调研` 模式**（用户带 `调研` 标记或接手老仓带需求迭代时）：先扫描代码拓扑、入口与关键依赖，输出 as-is 架构、`Feature Map`、已知陷阱与风险，再起草 Spec 初稿。
 
 ## 3. 导师引导、权衡与静态原型对比

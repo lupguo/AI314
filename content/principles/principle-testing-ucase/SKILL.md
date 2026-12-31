@@ -1,6 +1,6 @@
 ---
-scenario: testing-ucase
-triggers: 编写 Spec Test Plan、维护 docs/base/UserCases/ 冒烟与核心用例、设计验收命令或补充测试时
+name: principle-testing-ucase
+description: 编写 Spec Test Plan、维护 docs/base/UserCases/ 冒烟与核心用例、设计验收命令或补充测试时应用。
 ---
 
 # 测试与 UserCases 原则

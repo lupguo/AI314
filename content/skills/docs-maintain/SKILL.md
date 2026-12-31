@@ -24,6 +24,6 @@ description: 仅显式 /ai314:docs-maintain：同步校准 docs/base/ 真源文�
 2. **淘汰审计（Prune & 消融拷问）**：
    - 扫描现有 `AGENTS.md` 与引用的场景原则，逐条做**消融拷问**（删掉该条是否真的引发错误？能否下沉到 `Makefile check` / Linter？），标记长期未改变决策、过于空泛、或已被代码/CI 强制门禁覆盖的僵尸条款，建议精简或删除。
 3. **跨项目候选**：
-   - 若某条原则具有明显跨项目通用性（不属于单项目业务细节），明确列出并建议沉淀到 AI314 插件的 `content/principles/<scenario>.md`。
+   - 若某条原则具有明显跨项目通用性（不属于单项目业务细节），明确列出并建议沉淀到 AI314 插件的 `content/principles/principle-<name>/SKILL.md`。
 
 **确认门禁**：所有 `promote` / `prune` 变更必须先输出**精确 Diff**，**经用户明确确认后再落盘**。

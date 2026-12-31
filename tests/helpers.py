@@ -19,20 +19,18 @@ repository = "https://example.com/ai314"
 [rule]
 source = "content/constitution/CONSTITUTION_L0.md"
 
-[principles]
-dir = "content/principles"
+[[layers]]
+id = "skills"
+skills_dir = "content/skills"
+prefix = ""
+manual_only = ["init", "ship"]
 
 [[layers]]
-id = "workflows"
-skills_dir = "content/workflows"
-prefix = ""
-manual_only = false
-
-[[layers]]
-id = "commands"
-skills_dir = "content/commands"
-prefix = ""
+id = "principles"
+skills_dir = "content/principles"
+prefix = "principle-"
 manual_only = true
+index_in_rule = true
 """
 
 RULE = '# 底线\n\n第一条 "引号" 与 \\反斜杠\\ 与\ttab。\n'
@@ -40,10 +38,6 @@ RULE = '# 底线\n\n第一条 "引号" 与 \\反斜杠\\ 与\ttab。\n'
 
 def skill_md(name: str, desc: str = "当执行某项工程任务时使用此技能。", body: str = "正文\n") -> str:
     return f"---\nname: {name}\ndescription: {desc}\n---\n\n# T\n\n{body}"
-
-
-def principle_md(scenario: str, triggers: str = "涉及特定工程场景时按需读取", body: str = "正文\n") -> str:
-    return f"---\nscenario: {scenario}\ntriggers: {triggers}\n---\n\n# {scenario}\n\n{body}"
 
 
 def make_tree() -> Path:
@@ -55,23 +49,21 @@ def make_tree() -> Path:
     principles = root / "content/principles"
     principles.mkdir(parents=True)
     (principles / "README.md").write_text("# 说明文档应被忽略\n", encoding="utf-8")
-    (principles / "security.md").write_text(
-        principle_md("security", "涉及认证鉴权、凭证管理或输入注入风险时"), encoding="utf-8"
+    sec = principles / "principle-security"
+    sec.mkdir()
+    (sec / "SKILL.md").write_text(
+        skill_md("principle-security", "涉及认证鉴权、凭证管理或输入注入风险时应用。"),
+        encoding="utf-8",
     )
 
-    spec = root / "content/workflows/spec"
-    spec.mkdir(parents=True)
-    (spec / "SKILL.md").write_text(skill_md("spec", "当需要对齐需求并生成 Spec 时使用。"), encoding="utf-8")
-
-    verify = root / "content/workflows/verify"
-    verify.mkdir(parents=True)
-    (verify / "SKILL.md").write_text(skill_md("verify", "当需要实证验收、根因排障或独立盲审时使用。"), encoding="utf-8")
-
-    init = root / "content/commands/init"
-    init.mkdir(parents=True)
-    (init / "SKILL.md").write_text(skill_md("init", "仅显式 /ai314:init：初始化新项目契约。"), encoding="utf-8")
-
-    ship = root / "content/commands/ship"
-    ship.mkdir(parents=True)
-    (ship / "SKILL.md").write_text(skill_md("ship", "仅显式 /ai314:ship：按 Spec 执行并自动验收。"), encoding="utf-8")
+    skills = root / "content/skills"
+    for name, desc in (
+        ("spec", "当需要对齐需求并生成 Spec 时使用。"),
+        ("verify", "当需要实证验收、根因排障或独立盲审时使用。"),
+        ("init", "仅显式 /ai314:init：初始化新项目契约。"),
+        ("ship", "仅显式 /ai314:ship：按 Spec 执行并自动验收。"),
+    ):
+        d = skills / name
+        d.mkdir(parents=True)
+        (d / "SKILL.md").write_text(skill_md(name, desc), encoding="utf-8")
     return root

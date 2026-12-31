@@ -35,4 +35,4 @@ description: 仅显式 /ai314:ship：按已确认 Spec/Plan 拆解执行、自�
 签字报告末尾自检，命中**任一**信号时主动提示运行 `/ai314:docs-maintain promote`：
 1. 本次或近期任务中**同类失败根因累计 ≥2 次**；
 2. `Decision Log` 中**同一原则被引用 ≥3 次**；
-3. 执行中**明确按某隐式原则做了选择，但该原则尚未写入 `AGENTS.md` 或 `principles/`**。
+3. 执行中**明确按某隐式原则做了选择，但该原则尚未写入 `AGENTS.md` 或 `principle-*` 场景原则**。

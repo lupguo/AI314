@@ -1,6 +1,6 @@
 ---
-scenario: frontend-ui
-triggers: 涉及 Web/桌面/移动端 UI 界面、布局、Design Token、交互状态或视觉改版时
+name: principle-frontend-ui
+description: 涉及 Web/桌面/移动端 UI 界面、布局、Design Token、交互状态或视觉改版时应用。
 ---
 
 # 前端与 UI 原则

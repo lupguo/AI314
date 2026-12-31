@@ -1,24 +1,22 @@
 [plugin]
 name = "ai314"
 version = "0.6.0"
-description = "AI314 v3（Less Is More）：极薄中文 L0 + 可扩展场景原则库 + spec/ship 自动 verify 闭环 + init/docs-maintain"
+description = "AI314 v3（Less Is More）：极薄中文 L0 + principle-* 场景原则技能库 + spec/ship 自动 verify 闭环 + init/docs-maintain"
 author = "lupguo"
 repository = "https://github.com/lupguo/AI314"
 
 [rule]
 source = "content/constitution/CONSTITUTION_L0.md"
 
-[principles]
-dir = "content/principles"
+[[layers]]
+id = "skills"
+skills_dir = "content/skills"
+prefix = ""
+manual_only = ["ship", "init", "docs-maintain"]
 
 [[layers]]
-id = "workflows"
-skills_dir = "content/workflows"
-prefix = ""
-manual_only = false
-
-[[layers]]
-id = "commands"
-skills_dir = "content/commands"
-prefix = ""
+id = "principles"
+skills_dir = "content/principles"
+prefix = "principle-"
 manual_only = true
+index_in_rule = true

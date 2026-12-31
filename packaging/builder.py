@@ -52,26 +52,26 @@ def render_rule(project: Project) -> str:
     return text
 
 
-def render_principles_index(project: Project, principles_dir_hint: str) -> str:
+def render_principles_index(project: Project, skills_dir_hint: str) -> str:
     """生成轻量场景原则索引表（按需读取，不注入正文）。"""
     if not project.principles:
         return ""
     rows = [
         "## 场景原则索引（按需读取）",
-        f"> 场景原则目录：`{principles_dir_hint}`（命中下述场景时再读取对应文件，未命中不读）",
+        f"> 场景原则目录：`{skills_dir_hint}`（命中下述场景时再读取对应 `SKILL.md`，未命中不读）",
         "",
-        "| 场景文件 | 触发场景 |",
+        "| 原则技能 | 触发场景 |",
         "| :-- | :-- |",
     ]
-    for p in project.principles:
-        triggers = p.triggers.replace("|", "\\|")
-        rows.append(f"| `{p.src_path.name}` | {triggers} |")
+    for s in project.principles:
+        desc = s.description.replace("|", "\\|")
+        rows.append(f"| `{s.name}/SKILL.md` | {desc} |")
     return "\n".join(rows)
 
 
-def append_principles_index(rule_text: str, project: Project, principles_dir_hint: str) -> str:
-    """若存在场景原则，则在规则末尾追加索引表；否则原样返回。"""
-    index = render_principles_index(project, principles_dir_hint)
+def append_principles_index(rule_text: str, project: Project, skills_dir_hint: str) -> str:
+    """若存在场景原则技能，则在规则末尾追加索引表；否则原样返回。"""
+    index = render_principles_index(project, skills_dir_hint)
     if not index:
         return rule_text
     return f"{rule_text.rstrip()}\n\n{index}\n"
@@ -108,15 +108,6 @@ def copy_skills(
                 _inject_frontmatter_field(md.read_text(encoding="utf-8"), "disable-model-invocation", "true"),
                 encoding="utf-8",
             )
-
-
-def copy_principles(project: Project, dest: Path) -> None:
-    """把场景原则文件拷贝至插件产物的 principles/ 目录。"""
-    if not project.principles:
-        return
-    dest.mkdir(parents=True, exist_ok=True)
-    for p in project.principles:
-        shutil.copy2(p.src_path, dest / p.src_path.name)
 
 
 def build_all(project: Project, out: Path, platforms: list[str] | None = None) -> None:

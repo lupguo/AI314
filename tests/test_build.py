@@ -24,16 +24,10 @@ class BuildTest(unittest.TestCase):
 
     def test_append_principles_index(self):
         proj = model.load(self.root)
-        text = builder.append_principles_index("# 规则\n", proj, "/abs/principles")
+        text = builder.append_principles_index("# 规则\n", proj, "/abs/skills")
         self.assertIn("## 场景原则索引（按需读取）", text)
-        self.assertIn("/abs/principles", text)
-        self.assertIn("`security.md`", text)
-
-    def test_copy_principles(self):
-        proj = model.load(self.root)
-        out = self.root / "out"
-        builder.copy_principles(proj, out / "principles")
-        self.assertTrue((out / "principles/security.md").is_file())
+        self.assertIn("/abs/skills", text)
+        self.assertIn("`principle-security/SKILL.md`", text)
 
     def test_build_all_cleans_stale_outputs_and_no_gitignore(self):
         out = self.root / "packaging/dist"
@@ -48,13 +42,14 @@ class BuildTest(unittest.TestCase):
         buf = io.StringIO()
         with redirect_stdout(buf):
             self.assertEqual(cli.main(["validate", "--root", str(self.root)]), 0)
-        self.assertIn("4 个技能，1 条场景原则", buf.getvalue())
+        self.assertIn("4 个核心技能，1 条场景原则技能（共 5 个技能），版本 v1.2.3", buf.getvalue())
 
         out = self.root / "out-dist"
         buf = io.StringIO()
         with redirect_stdout(buf):
             self.assertEqual(cli.main(["build", "--root", str(self.root), "--out", str(out)]), 0)
         self.assertIn("构建完成：v1.2.3", buf.getvalue())
+        self.assertIn("4 个核心技能，1 条场景原则技能", buf.getvalue())
         self.assertTrue((out / "claude/.claude-plugin/plugin.json").is_file())
         self.assertTrue((out / "antigravity/.antigravity-plugin/plugin.json").is_file())
 
@@ -71,9 +66,17 @@ class BuildTest(unittest.TestCase):
         self.assertTrue(l0.startswith("# AI314 工程原则"))
         self.assertIn("## 0. 语言约束（最高优先级）", l0)
 
-        for legacy in ("build", "platforms", "scripts", "backup", "dist", ".github/workflows/release.yml"):
+        for legacy in (
+            "build", "platforms", "scripts", "backup", "dist", ".github/workflows/release.yml",
+            "content/workflows", "content/commands",
+        ):
             self.assertFalse((ROOT / legacy).exists(), f"遗留路径应已删除: {legacy}")
         self.assertFalse((content_dir / "stacks").exists())
+        scattered = [
+            p.name for p in (content_dir / "principles").iterdir()
+            if p.is_file() and p.name.lower() != "readme.md"
+        ]
+        self.assertEqual(scattered, [])
 
 
 if __name__ == "__main__":

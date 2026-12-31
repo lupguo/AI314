@@ -21,6 +21,7 @@ SECRET = re.compile(
 )
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 TEXT_SUFFIXES = {".md", ".tpl", ".html", ".sh", ".txt", ".toml", ".json", ".yaml", ".yml", ".py", ".js", ""}
+IGNORED_TOP_NAMES = {".DS_Store", "__pycache__"}
 
 
 @dataclass(frozen=True)
@@ -37,21 +38,36 @@ def _rel(project: Project, p: Path) -> str:
         return str(p)
 
 
-def _check_principles(project: Project, err) -> None:
-    seen: dict[str, Path] = {}
-    for p in project.principles:
-        if not p.scenario:
-            err(p.src_path, "frontmatter 缺少 scenario")
+def _check_layers(project: Project, err) -> None:
+    skills_by_layer: dict[str, set[str]] = {}
+    for s in project.skills:
+        skills_by_layer.setdefault(s.layer_id, set()).add(s.name or s.dir_name)
+
+    toml_path = project.root / "ai314.toml"
+    for layer in project.layers:
+        if layer.manual_only_error:
+            err(toml_path, f"层 '{layer.id}' 配置无效：{layer.manual_only_error}")
+        if not layer.skills_dir.is_dir():
+            err(layer.skills_dir, f"层 '{layer.id}' 的目录不存在")
             continue
-        if p.scenario != p.file_stem:
-            err(p.src_path, f"scenario '{p.scenario}' 与文件名 '{p.file_stem}' 不一致")
-        if not NAME_RE.match(p.scenario) or len(p.scenario) > 64:
-            err(p.src_path, f"scenario '{p.scenario}' 必须是 ≤64 字符的小写 kebab-case")
-        if len(p.triggers) < 6:
-            err(p.src_path, "triggers 缺失或过短（<6 字），影响索引触发")
-        if p.scenario in seen:
-            err(p.src_path, f"场景名 '{p.scenario}' 与 {_rel(project, seen[p.scenario])} 重复")
-        seen[p.scenario] = p.src_path
+        for entry in sorted(layer.skills_dir.iterdir()):
+            if entry.name in IGNORED_TOP_NAMES:
+                continue
+            if entry.is_file() and entry.name.lower() == "readme.md":
+                continue
+            if entry.name.startswith("."):
+                err(entry, f"层 '{layer.id}' 不允许隐藏条目 '{entry.name}'")
+                continue
+            if entry.is_file() or not entry.is_dir():
+                err(entry, f"层 '{layer.id}' 不允许顶层散落文件，请改为 '<name>/SKILL.md' 独立目录")
+                continue
+            if not (entry / "SKILL.md").is_file():
+                err(entry, f"层 '{layer.id}' 子目录缺少 SKILL.md")
+        if isinstance(layer.manual_only, tuple):
+            known = skills_by_layer.get(layer.id, set())
+            for name in layer.manual_only:
+                if name not in known:
+                    err(toml_path, f"层 '{layer.id}' 的 manual_only 引用了不存在的技能 '{name}'")
 
 
 def validate(project: Project) -> list[Issue]:
@@ -65,10 +81,14 @@ def validate(project: Project) -> list[Issue]:
     if not project.rule_path.is_file():
         err(project.rule_path, "宪法源文件不存在")
 
+    _check_layers(project, err)
+
     prefixes = {l.id: l.prefix for l in project.layers}
     seen: dict[str, Path] = {}
     for s in project.skills:
         md = s.src_dir / "SKILL.md"
+        if s.has_disable_model_invocation:
+            err(md, "源码 SKILL.md 禁止手写 disable-model-invocation（应由平台适配器按 manual_only 注入）")
         if not s.name:
             err(md, "frontmatter 缺少 name")
             continue
@@ -85,19 +105,16 @@ def validate(project: Project) -> list[Issue]:
             err(md, f"技能名 '{s.name}' 与 {_rel(project, seen[s.name])} 重复")
         seen[s.name] = md
 
-    _check_principles(project, err)
-
-    scan_files: list[Path] = [
-        project.rule_path,
-        *(p for s in project.skills for p in s.src_dir.rglob("*") if p.is_file()),
-    ]
-    if project.principles_dir and project.principles_dir.is_dir():
-        scan_files.extend(p for p in project.principles_dir.rglob("*") if p.is_file())
-    else:
-        scan_files.extend(p.src_path for p in project.principles)
+    scan_files: list[Path] = [project.rule_path]
+    for layer in project.layers:
+        if layer.skills_dir.is_dir():
+            scan_files.extend(
+                p for p in layer.skills_dir.rglob("*")
+                if p.is_file() and "__pycache__" not in p.parts and p.name != ".DS_Store"
+            )
 
     for f in scan_files:
-        if f.is_file() and f.suffix in TEXT_SUFFIXES:
+        if f.is_file() and f.suffix.lower() in TEXT_SUFFIXES:
             if SECRET.search(f.read_text(encoding="utf-8", errors="ignore")):
                 err(f, "检测到疑似硬编码密钥或凭证")
     return issues

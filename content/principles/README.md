@@ -1,15 +1,15 @@
 # AI314 场景原则库（`content/principles/`）
 
-本目录存放**跨项目可复用、按需加载**的场景原则文件。构建器会自动校验 frontmatter 与敏感密钥、拷贝至双端产物的 `principles/` 目录，并在常驻规则末尾生成轻量索引表（零正文常驻开销）。
+本目录存放**跨项目可复用、按需加载**的场景原则技能（对标 `pstack` 的 `principle-*` 规范）。构建器会自动校验目录结构、frontmatter 与敏感密钥，统一输出至双端产物的 `skills/principle-<name>/SKILL.md`，并在常驻规则末尾生成轻量索引表（零正文常驻开销）。
 
-## 新增场景原则（零代码改动）
+## 新增场景原则技能（零代码改动）
 
-1. 新建 `content/principles/<scenario>.md`（小写 kebab-case，≤64 字符，文件名与 frontmatter `scenario` 严格一致）。
-2. 包含以下结构：
+1. 新建目录 `content/principles/principle-<name>/SKILL.md`（小写 kebab-case，≤64 字符，目录名与 frontmatter `name` 严格一致，必须以 `principle-` 开头）。
+2. 包含以下结构（**源码保持平台中立，禁止手写 `disable-model-invocation`**，由 Claude 适配器按 `ai314.toml` 自动注入）：
    ```markdown
    ---
-   scenario: <scenario>
-   triggers: <一句触发条件（≥6 字），供索引表展示>
+   name: principle-<name>
+   description: <一句触发条件（≥10 字），供技能描述与规则索引表展示>
    ---
 
    # <场景名> 原则
@@ -23,7 +23,7 @@
    ## 元数据
    - 来源场景：<≥2 个独立项目或高危缺陷描述>
    ```
-3. 运行 `make check && make install`（发布走 `make release`），构建器自动纳入索引，**无需修改构建器代码或任何 `SKILL.md`**。
+3. 运行 `make check && make release-install NOTE='新增 principle-<name> 原则'`，构建器自动纳入 `skills/` 与规则索引，**无需修改构建器代码或任何核心 `SKILL.md`**。
 
 ## 晋升三门禁与淘汰（`prune`）
 
